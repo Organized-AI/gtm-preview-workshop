@@ -32,10 +32,10 @@ You need:
 - **Node.js 22.9 or newer.** Check with `node -v`. Download from [nodejs.org](https://nodejs.org).
 - **Google Chrome.** The tool opens its own Chrome window with a separate profile
   (`~/.gtm-preview-chrome`). Your everyday Chrome, its tabs and its profile are never touched.
-- **git**, or download this repository as a ZIP from GitHub.
+- **git**, or download this repository as a ZIP from GitHub (green **Code** button → **Download ZIP**).
 
 ```bash
-git clone <this repository's address>
+git clone https://github.com/Organized-AI/gtm-preview-workshop.git
 cd gtm-preview-workshop
 npm ci
 ```
