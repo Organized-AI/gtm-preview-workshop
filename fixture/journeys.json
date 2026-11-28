@@ -1,0 +1,20 @@
+{
+ "containerId":"GTM-FIXTURE", "targetUrl":"http://127.0.0.1:4173", "expectedTags":[], "expectedEvents":["page_view"], "expectedDataLayer":{}, "timeout":30000,
+ "pageBudget":6,
+ "actions":[
+  {"id":"allow","type":"click","selector":"[data-action=allow]"},
+  {"id":"missing","type":"click","selector":"[data-action=missing]","expectedEvent":"generate_lead"},
+  {"id":"purchase","type":"click","selector":"[data-action=purchase]","requiredParams":["value","currency","transaction_id","items"]},
+  {"id":"duplicate","type":"click","selector":"[data-action=duplicate]"},
+  {"id":"consent","type":"click","selector":"[data-action=consent]"},
+  {"id":"failed","type":"click","selector":"[data-action=failed]"},
+  {"id":"error","type":"click","selector":"[data-action=error]"},
+  {"id":"fired","type":"click","selector":"[data-action=fired]"},
+  {"id":"live","type":"click","selector":"[data-action=live]"},
+  {"id":"vendors","type":"click","selector":"[data-action=vendors]"},
+  {"id":"frame","type":"click","frame":"iframe","selector":"[data-action=frame]"},
+  {"id":"products","type":"click","selector":"a[href='/products']"},
+  {"id":"contact","type":"click","selector":"a[href='/contact']"},
+  {"id":"spa","type":"click","selector":"[data-spa]"}
+ ]
+}

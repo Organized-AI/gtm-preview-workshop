@@ -1,0 +1,4 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{readFile}from'node:fs/promises';import{parseTagAssistant,parsePanelSnapshot,joinTags}from'../runtime/local/tag-assistant.mjs';
+const shapes=JSON.parse(await readFile('tests/fixtures/tag-assistant-shapes.json'));
+test('recorded fixture messages, normalized export contract and panel fallback',()=>{assert.equal(shapes.messages.flatMap(parseTagAssistant).length,4);assert.deepEqual(parsePanelSnapshot(shapes.snapshot).map(t=>t.fired),[true,false]);assert.deepEqual(parseTagAssistant({random:'private'}),[]);assert.deepEqual(parseTagAssistant({type:'tag-assistant-export',tags:[{}]}),[]);});
+test('join fired tags to action-local network only',()=>{const o={messages:[{step:'x',payload:shapes.messages[0]}],hits:[{step:'y',event:'empty_tag',vendor:'ga4',status:204}]};assert.equal(joinTags(o)[0].network.length,0);});

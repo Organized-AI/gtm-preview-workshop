@@ -1,0 +1,588 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "step": "initial",
+      "frame": "main",
+      "event": "page_view"
+    },
+    {
+      "step": "initial",
+      "frame": "main",
+      "event": "consent_default",
+      "analytics_storage": "denied",
+      "ad_storage": "denied"
+    },
+    {
+      "step": "initial",
+      "frame": "iframe",
+      "event": "page_view"
+    },
+    {
+      "step": "initial",
+      "frame": "iframe",
+      "event": "consent_default",
+      "analytics_storage": "denied",
+      "ad_storage": "denied"
+    },
+    {
+      "step": "allow",
+      "frame": "main",
+      "event": "consent_update",
+      "analytics_storage": "granted",
+      "ad_storage": "denied"
+    },
+    {
+      "step": "purchase",
+      "frame": "main",
+      "event": "purchase",
+      "ecommerce": {
+        "value": 29
+      }
+    },
+    {
+      "step": "duplicate",
+      "frame": "main",
+      "event": "add_to_cart"
+    },
+    {
+      "step": "consent",
+      "frame": "main",
+      "event": "remarketing",
+      "requiresConsent": "ad_storage"
+    },
+    {
+      "step": "failed",
+      "frame": "main",
+      "event": "signup"
+    },
+    {
+      "step": "frame",
+      "frame": "iframe",
+      "event": "frame_event"
+    },
+    {
+      "step": "products",
+      "frame": "main",
+      "event": "page_view"
+    },
+    {
+      "step": "products",
+      "frame": "main",
+      "event": "consent_default",
+      "analytics_storage": "denied",
+      "ad_storage": "denied"
+    },
+    {
+      "step": "products",
+      "frame": "iframe",
+      "event": "page_view"
+    },
+    {
+      "step": "products",
+      "frame": "iframe",
+      "event": "consent_default",
+      "analytics_storage": "denied",
+      "ad_storage": "denied"
+    },
+    {
+      "step": "contact",
+      "frame": "main",
+      "event": "page_view"
+    },
+    {
+      "step": "contact",
+      "frame": "main",
+      "event": "consent_default",
+      "analytics_storage": "denied",
+      "ad_storage": "denied"
+    },
+    {
+      "step": "contact",
+      "frame": "iframe",
+      "event": "page_view"
+    },
+    {
+      "step": "contact",
+      "frame": "iframe",
+      "event": "consent_default",
+      "analytics_storage": "denied",
+      "ad_storage": "denied"
+    },
+    {
+      "step": "spa",
+      "frame": "main",
+      "event": "spa_view"
+    },
+    {
+      "step": "exploration",
+      "frame": "main",
+      "event": "page_view"
+    },
+    {
+      "step": "exploration",
+      "frame": "main",
+      "event": "consent_default",
+      "analytics_storage": "denied",
+      "ad_storage": "denied"
+    },
+    {
+      "step": "exploration",
+      "frame": "iframe",
+      "event": "page_view"
+    },
+    {
+      "step": "exploration",
+      "frame": "iframe",
+      "event": "consent_default",
+      "analytics_storage": "denied",
+      "ad_storage": "denied"
+    },
+    {
+      "step": "exploration",
+      "frame": "main",
+      "event": "page_view"
+    },
+    {
+      "step": "exploration",
+      "frame": "main",
+      "event": "consent_default",
+      "analytics_storage": "denied",
+      "ad_storage": "denied"
+    },
+    {
+      "step": "exploration",
+      "frame": "iframe",
+      "event": "page_view"
+    },
+    {
+      "step": "exploration",
+      "frame": "iframe",
+      "event": "consent_default",
+      "analytics_storage": "denied",
+      "ad_storage": "denied"
+    }
+  ],
+  "hits": [
+    {
+      "vendor": "ga4",
+      "event": "page_view",
+      "params": {
+        "en": "page_view"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "initial",
+      "frame": "main"
+    },
+    {
+      "vendor": "ga4",
+      "event": "page_view",
+      "params": {
+        "en": "page_view"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "initial",
+      "frame": "iframe"
+    },
+    {
+      "vendor": "ga4",
+      "event": "purchase",
+      "params": {
+        "en": "purchase",
+        "value": "29"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "purchase",
+      "frame": "main"
+    },
+    {
+      "vendor": "ga4",
+      "event": "add_to_cart",
+      "params": {
+        "en": "add_to_cart",
+        "item_id": "sku1"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "duplicate",
+      "frame": "main"
+    },
+    {
+      "vendor": "ga4",
+      "event": "add_to_cart",
+      "params": {
+        "en": "add_to_cart",
+        "item_id": "sku1"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "duplicate",
+      "frame": "main"
+    },
+    {
+      "vendor": "ga4",
+      "event": "signup",
+      "params": {
+        "en": "signup"
+      },
+      "status": 503,
+      "failed": false,
+      "step": "failed",
+      "frame": "main"
+    },
+    {
+      "vendor": "ga4",
+      "event": "vendor_probe",
+      "params": {
+        "en": "vendor_probe",
+        "value": "1",
+        "currency": "USD"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "vendors",
+      "frame": "main"
+    },
+    {
+      "vendor": "ads",
+      "event": "vendor_probe",
+      "params": {
+        "en": "vendor_probe",
+        "value": "1",
+        "currency": "USD"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "vendors",
+      "frame": "main"
+    },
+    {
+      "vendor": "floodlight",
+      "event": "vendor_probe",
+      "params": {
+        "en": "vendor_probe",
+        "value": "1",
+        "currency": "USD"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "vendors",
+      "frame": "main"
+    },
+    {
+      "vendor": "meta",
+      "event": "vendor_probe",
+      "params": {
+        "en": "vendor_probe",
+        "value": "1",
+        "currency": "USD"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "vendors",
+      "frame": "main"
+    },
+    {
+      "vendor": "tiktok",
+      "event": "vendor_probe",
+      "params": {
+        "en": "vendor_probe",
+        "value": "1",
+        "currency": "USD"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "vendors",
+      "frame": "main"
+    },
+    {
+      "vendor": "sgtm",
+      "event": "vendor_probe",
+      "params": {
+        "en": "vendor_probe",
+        "value": "1",
+        "currency": "USD"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "vendors",
+      "frame": "main"
+    },
+    {
+      "vendor": "sgtm",
+      "event": "frame_event",
+      "params": {
+        "en": "frame_event"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "frame",
+      "frame": "iframe"
+    },
+    {
+      "vendor": "ga4",
+      "event": "page_view",
+      "params": {
+        "en": "page_view"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "products",
+      "frame": "main"
+    },
+    {
+      "vendor": "ga4",
+      "event": "page_view",
+      "params": {
+        "en": "page_view"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "products",
+      "frame": "iframe"
+    },
+    {
+      "vendor": "ga4",
+      "event": "page_view",
+      "params": {
+        "en": "page_view"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "contact",
+      "frame": "main"
+    },
+    {
+      "vendor": "ga4",
+      "event": "page_view",
+      "params": {
+        "en": "page_view"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "contact",
+      "frame": "iframe"
+    },
+    {
+      "vendor": "ga4",
+      "event": "spa_view",
+      "params": {
+        "en": "spa_view"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "spa",
+      "frame": "main"
+    },
+    {
+      "vendor": "ga4",
+      "event": "page_view",
+      "params": {
+        "en": "page_view"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "exploration",
+      "frame": "main"
+    },
+    {
+      "vendor": "ga4",
+      "event": "page_view",
+      "params": {
+        "en": "page_view"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "exploration",
+      "frame": "iframe"
+    },
+    {
+      "vendor": "ga4",
+      "event": "page_view",
+      "params": {
+        "en": "page_view"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "exploration",
+      "frame": "main"
+    },
+    {
+      "vendor": "ga4",
+      "event": "page_view",
+      "params": {
+        "en": "page_view"
+      },
+      "status": 204,
+      "failed": false,
+      "step": "exploration",
+      "frame": "iframe"
+    }
+  ],
+  "console": [
+    {
+      "step": "failed",
+      "type": "error",
+      "message": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "step": "error",
+      "type": "error",
+      "message": "Fixture seeded page error"
+    }
+  ],
+  "messages": [
+    {
+      "step": "consent",
+      "frame": "main",
+      "payload": {
+        "type": "gtm-preview-fixture",
+        "event": "tag",
+        "tag": "remarketing",
+        "fired": false,
+        "liveOnly": false
+      }
+    },
+    {
+      "step": "fired",
+      "frame": "main",
+      "payload": {
+        "type": "gtm-preview-fixture",
+        "event": "tag",
+        "tag": "empty_tag",
+        "fired": true,
+        "liveOnly": false
+      }
+    },
+    {
+      "step": "live",
+      "frame": "main",
+      "payload": {
+        "type": "gtm-preview-fixture",
+        "event": "tag",
+        "tag": "live_tag",
+        "fired": false,
+        "liveOnly": true
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "allow",
+      "type": "click",
+      "selector": "[data-action=allow]",
+      "completed": true
+    },
+    {
+      "id": "missing",
+      "type": "click",
+      "selector": "[data-action=missing]",
+      "expectedEvent": "generate_lead",
+      "completed": true
+    },
+    {
+      "id": "purchase",
+      "type": "click",
+      "selector": "[data-action=purchase]",
+      "requiredParams": [
+        "value",
+        "currency",
+        "transaction_id",
+        "items"
+      ],
+      "completed": true
+    },
+    {
+      "id": "duplicate",
+      "type": "click",
+      "selector": "[data-action=duplicate]",
+      "completed": true
+    },
+    {
+      "id": "consent",
+      "type": "click",
+      "selector": "[data-action=consent]",
+      "completed": true
+    },
+    {
+      "id": "failed",
+      "type": "click",
+      "selector": "[data-action=failed]",
+      "completed": true
+    },
+    {
+      "id": "error",
+      "type": "click",
+      "selector": "[data-action=error]",
+      "completed": true
+    },
+    {
+      "id": "fired",
+      "type": "click",
+      "selector": "[data-action=fired]",
+      "completed": true
+    },
+    {
+      "id": "live",
+      "type": "click",
+      "selector": "[data-action=live]",
+      "completed": true
+    },
+    {
+      "id": "vendors",
+      "type": "click",
+      "selector": "[data-action=vendors]",
+      "completed": true
+    },
+    {
+      "id": "frame",
+      "type": "click",
+      "frame": "iframe",
+      "selector": "[data-action=frame]",
+      "completed": true
+    },
+    {
+      "id": "products",
+      "type": "click",
+      "selector": "a[href='/products']",
+      "completed": true
+    },
+    {
+      "id": "contact",
+      "type": "click",
+      "selector": "a[href='/contact']",
+      "completed": true
+    },
+    {
+      "id": "spa",
+      "type": "click",
+      "selector": "[data-spa]",
+      "completed": true
+    }
+  ],
+  "navigation": [
+    {
+      "method": "initial",
+      "path": "/"
+    },
+    {
+      "method": "click",
+      "path": "/products"
+    },
+    {
+      "method": "click",
+      "path": "/contact"
+    },
+    {
+      "method": "click",
+      "path": "/spa"
+    }
+  ],
+  "consent": {
+    "analytics_storage": "denied",
+    "ad_storage": "denied"
+  }
+}

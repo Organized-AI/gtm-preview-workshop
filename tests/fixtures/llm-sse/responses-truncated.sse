@@ -1,0 +1,5 @@
+event: response.created
+data: {"type":"response.created","response":{"usage":null}}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","delta":"Priv

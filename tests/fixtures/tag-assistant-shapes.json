@@ -1,0 +1,9 @@
+{
+ "provenance":"Fixture postMessage shapes recorded from phase4 observations. Export and snapshot examples are synthetic adapter contracts; not live Google proof.",
+ "messages":[
+  {"type":"gtm-preview-fixture","event":"tag","tag":"empty_tag","fired":true,"liveOnly":false},
+  {"type":"gtm-preview-fixture","event":"tag","tag":"live_tag","fired":false,"liveOnly":true},
+  {"type":"tag-assistant-export","tags":[{"name":"GA4","status":"fired"},{"name":"Ads","status":"not_fired"}]}
+ ],
+ "snapshot":"heading \"Tags Fired\"\nlistitem \"GA4\"\nheading \"Tags Not Fired\"\nlistitem \"Ads\""
+}

@@ -1,0 +1,12 @@
+event: thread.run.created
+data: {"id":"run_1","object":"thread.run","status":"queued"}
+
+event: thread.message.delta
+data: {"id":"msg_1","object":"thread.message.delta","delta":{"content":[{"index":0,"type":"text","text":{"value":"Private"}}]}}
+
+event: thread.run.completed
+data: {"id":"run_1","object":"thread.run","status":"completed","usage":{"prompt_tokens":15,"completion_tokens":3,"total_tokens":18}}
+
+event: done
+data: [DONE]
+
