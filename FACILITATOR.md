@@ -35,6 +35,22 @@ Delete the client (Clients → the client → Delete), or the whole project. Tha
 participant's access at once. Participants can also remove the app themselves at
 [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 
+## Without a test-user list, and without handing out a secret
+
+Two changes remove both manual steps. Neither is in place yet.
+
+- **No test-user list:** set the app's publishing status to **In production**. Any Google
+  account can then sign in. Until Google has verified the app, people see an "unverified
+  app" warning they must click through, and Google caps an unverified app at 100 users.
+  Verification is a review by Google of your privacy policy, domain and use of the Tag
+  Manager permissions; it is requested in the console and typically takes days to weeks.
+  Check the current rules in the console's Verification Center before relying on this.
+- **No secret to hand out:** run a hosted sign-in service that keeps the client secret,
+  and give participants only its address for `GTM_SIGNIN_URL`. The tool opens that
+  service's sign-in page and receives a one-hour access token back on `127.0.0.1`. The
+  service keeps nothing about the person. This needs a **Web application** client whose
+  redirect URI is the service's `/oauth/google/callback`.
+
 ## Why a Desktop client, and what the secret allows
 
 The tool runs on each participant's own computer and receives Google's reply on

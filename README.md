@@ -12,7 +12,7 @@ reading the report. Facilitators: see [FACILITATOR.md](FACILITATOR.md).
 npm ci
 npm run chrome     # the tool's own Chrome window, separate from yours
 npm run demo       # warm-up on a deliberately broken test site: expect 8 findings
-cp .env.example .env   # then add the two Google sign-in values (GUIDE.md, part 3)
+cp .env.example .env   # then choose a Google sign-in option (GUIDE.md, part 3)
 npm run preview -- --canary canary-1
 ```
 

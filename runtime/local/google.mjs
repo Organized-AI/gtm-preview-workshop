@@ -31,7 +31,7 @@ const page=(title,text)=>`<!doctype html><meta charset="utf-8"><title>${title}</
 
 // Wait for Google's redirect carrying `state`. Requests with any other state are
 // answered and ignored, so a stray or forged request cannot finish the sign-in.
-function listen(state,timeoutMs){
+function listen(state,timeoutMs,param='code'){
  return new Promise((resolveListen,rejectListen)=>{
   let settle;const result=new Promise((resolve,reject)=>{settle={resolve,reject};});
   result.catch(()=>{});
@@ -40,7 +40,7 @@ function listen(state,timeoutMs){
    const reply=(status,title,text)=>{res.writeHead(status,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(page(title,text));};
    if(params.get('state')!==state)return reply(400,'Sign-in link not recognised','Go back to the terminal and run the command again.');
    if(params.get('error')){reply(200,'Sign-in cancelled','You can close this tab and go back to the terminal.');return settle.reject(Error(params.get('error')==='access_denied'?'Google sign-in was cancelled.':`Google sign-in failed (${params.get('error').slice(0,60)}).`));}
-   const code=params.get('code');
+   const code=params.get(param);
    if(!code)return reply(400,'Sign-in incomplete','Go back to the terminal and run the command again.');
    reply(200,'Signed in','You can close this tab and go back to the terminal.');settle.resolve(code);
   });
@@ -53,7 +53,7 @@ function listen(state,timeoutMs){
 
 // Sign in and return a Tag Manager access token. `open` and `fetch` are injectable for tests.
 export async function signIn({clientId,clientSecret,open=openInBrowser,fetch=globalThis.fetch,print=console.log,timeoutMs=300000}){
- if(!clientId||!clientSecret)throw Error('GTM_OAUTH_CLIENT_ID and GTM_OAUTH_CLIENT_SECRET are not set. See "Set up Google sign-in" in the guide.');
+ if(!clientId||!clientSecret)throw Error('No Google sign-in is configured. Set GTM_SIGNIN_URL, or GTM_OAUTH_CLIENT_ID and GTM_OAUTH_CLIENT_SECRET. See "Set up Google sign-in" in the guide.');
  const state=b64url(randomBytes(32)),verifier=b64url(randomBytes(48));
  const challenge=b64url(createHash('sha256').update(verifier).digest());
  const {server,port,result}=await listen(state,timeoutMs);
@@ -73,6 +73,29 @@ export async function signIn({clientId,clientSecret,open=openInBrowser,fetch=glo
   }
   const granted=String(body.scope||'').split(/\s+/);
   if(!SCOPES.every(scope=>granted.includes(scope)))throw Error('Both Tag Manager permissions are needed. Run again and leave both ticked on the consent screen.');
+  return {accessToken:body.access_token,expiresIn:body.expires_in??3600};
+ }finally{server.close();server.closeAllConnections?.();}
+}
+
+// Sign in through a hosted sign-in service (the worker's /oauth routes). The service
+// holds the Google client secret; this tool holds none. It opens the service's sign-in
+// page with a challenge, receives a one-minute code on 127.0.0.1, and exchanges the code
+// plus the challenge's answer for a one-hour Google access token.
+export async function signInViaService({service,open=openInBrowser,fetch=globalThis.fetch,print=console.log,timeoutMs=300000}){
+ let base;try{base=new URL(service);}catch{throw Error('GTM_SIGNIN_URL is not a valid address.');}
+ if(base.protocol!=='https:'&&!['127.0.0.1','localhost'].includes(base.hostname))throw Error('GTM_SIGNIN_URL must start with https://');
+ const state=b64url(randomBytes(24)),verifier=b64url(randomBytes(48));
+ const {server,port,result}=await listen(state,timeoutMs,'handoff');
+ try{
+  const url=new URL('/oauth/google/start',base);
+  url.search=new URLSearchParams({cli_port:String(port),cli_challenge:b64url(createHash('sha256').update(verifier).digest()),cli_state:state}).toString();
+  print('Opening Google sign-in in your browser. If nothing opens, copy this address into your browser:');
+  print(url.href);
+  open(url.href);
+  const handoff=await result;
+  const res=await fetch(new URL('/oauth/cli/token',base).href,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({handoff,verifier})});
+  let body={};try{body=await res.json();}catch{}
+  if(!res.ok||!body.access_token)throw Error(`Sign-in could not be completed: ${String(body.error||`the sign-in service answered ${res.status}`).slice(0,200)}`);
   return {accessToken:body.access_token,expiresIn:body.expires_in??3600};
  }finally{server.close();server.closeAllConnections?.();}
 }

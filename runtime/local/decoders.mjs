@@ -10,6 +10,14 @@ function localOnly(host,path){
  if(/(googleadservices\.com|google\.com|doubleclick\.net)$/.test(host)&&/conversion/.test(path))return 'ads';
  if(/google-analytics\.com$/.test(host)&&/collect/.test(path))return 'ga4';
 }
+// A tagging server is named by its origin, or by origin plus a path when it shares the
+// site's own domain (https://example.com/metrics): then only that path counts.
+function onTaggingServer(u,server){
+ if(!server)return false;
+ let s;try{s=new URL(server);}catch{return false;}
+ const prefix=s.pathname.replace(/\/+$/,'');
+ return u.origin===s.origin&&(prefix===''||u.pathname===prefix||u.pathname.startsWith(prefix+'/'));
+}
 export function decodeHit(raw) {
  let u;try{u=new URL(raw.url);}catch{return [];}
  const path=u.pathname,host=u.hostname;
@@ -17,7 +25,7 @@ export function decodeHit(raw) {
  // the table shared with the Kernel ladder, then local rules that table lacks.
  let vendor;
  if(host==='127.0.0.1'&&path.startsWith('/collect/'))vendor=path.split('/')[2];
- else if(raw.serverOrigin&&u.origin===raw.serverOrigin)vendor='sgtm';
+ else if(onTaggingServer(u,raw.serverOrigin))vendor='sgtm';
  else vendor=vendorOf(u.href)?.id??localOnly(host,path);
  if(!['ga4','ads','floodlight','meta','tiktok','sgtm'].includes(vendor))return [];
  const body=raw.postData||'';

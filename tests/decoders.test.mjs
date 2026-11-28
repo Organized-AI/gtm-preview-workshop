@@ -8,3 +8,10 @@ test('shared vendor table: first-party GA4, Ads enhanced collect, Meta without t
  for(const [url,vendor] of [['https://shop.example/g/collect?en=purchase','ga4'],['https://www.google.com/ccm/collect?en=x','ads'],['https://www.facebook.com/tr?ev=Purchase','meta'],['https://1234.fls.doubleclick.net/activityi;cat=sale','floodlight']])assert.equal(decodeHit({url})[0].vendor,vendor);
  assert.equal(decodeHit({url:'https://tags.example/g/collect?en=purchase',serverOrigin:'https://tags.example'})[0].vendor,'sgtm');
 });
+test('a tagging server on the site\'s own domain is matched by path, not by the whole origin',()=>{
+ const serverOrigin='https://shop.example/metrics/';
+ assert.equal(decodeHit({url:'https://shop.example/metrics/g/collect?en=purchase',serverOrigin})[0].vendor,'sgtm');
+ assert.deepEqual(decodeHit({url:'https://shop.example/assets/app.js',serverOrigin}),[]);
+ assert.deepEqual(decodeHit({url:'https://shop.example/metricsother/x',serverOrigin}),[]);
+ assert.equal(decodeHit({url:'https://tags.example/anything?en=x',serverOrigin:'https://tags.example'})[0].vendor,'sgtm');
+});

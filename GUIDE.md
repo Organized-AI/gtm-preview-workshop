@@ -68,22 +68,27 @@ That is the expected result: the test site has eight problems built in. Open
 ## 3. Set up Google sign-in
 
 The tool signs in to Google as you, in your normal browser, so it can ask Tag Manager for
-your workspace's preview. It needs two values, which go in a file named `.env` in the
-repository folder:
+your workspace's preview. It needs to know which sign-in to use. That goes in a file named
+`.env` in the repository folder:
 
 ```bash
 cp .env.example .env
 ```
 
-Then open `.env` in a text editor and fill in `GTM_OAUTH_CLIENT_ID` and
-`GTM_OAUTH_CLIENT_SECRET` using **one** of the options below. Never commit `.env` or
-share it; it is already excluded from git.
+Then open `.env` in a text editor and fill it in using **one** of the options below.
+Never commit `.env` or share it; it is already excluded from git.
 
 ### Option A: the workshop's sign-in (recommended at the workshop)
 
-Your facilitator gives you the two values, and adds the Google account you will sign in
-with to the workshop's list of test users. Tell them that email address before the
-workshop; sign-in is refused for any account not on the list.
+Your facilitator gives you one of these:
+
+- **A sign-in address.** Put it in `GTM_SIGNIN_URL`. Nothing else is needed, and it is not
+  a secret.
+- **A client ID and client secret.** Put them in `GTM_OAUTH_CLIENT_ID` and
+  `GTM_OAUTH_CLIENT_SECRET`.
+
+If the facilitator asks for your Google email beforehand, send the one you will sign in
+with: while a sign-in is in Google's testing mode, only listed accounts can use it.
 
 ### Option B: your own Google Cloud project
 
@@ -103,6 +108,12 @@ Use this after the workshop, or if you want your own setup. In the
    and **Client secret** into `.env`.
 
 Keep the app in **Testing**. That is enough for you and up to 100 test users.
+
+### Option C: preview tokens you already have
+
+If you can already get a workspace's preview tokens another way (for example from a Tag
+Manager MCP connector in Claude), skip Google sign-in entirely: set `GTM_PUBLIC_ID`,
+`GTM_AUTH` and `GTM_PREVIEW` in `.env`, and pass `--site` when you run the preview.
 
 ### What you are agreeing to
 
@@ -175,7 +186,7 @@ The terminal then prints one of these and where the report is:
 |---|---|
 | Preview mode confirmed: the canary tag from your unpublished workspace fired. | It worked, and it is provably your draft |
 | The preview build of your workspace loaded. | It worked; add the canary tag to prove it is the draft |
-| The page never requested gtm.js for GTM-… | That container is not installed on the page you opened |
+| The page never loaded GTM-… | That container is not installed on the page you opened |
 | Tag Manager refused the preview build | Click Preview once in Tag Manager for this workspace, then run again |
 | The preview build loaded, but the canary tag did not fire | The canary tag is missing from this workspace, has another trigger, or another value |
 
@@ -205,8 +216,9 @@ conventions only the demo site follows.
 | `unobservable` | A tag only fires on the live container; informational | Demo only, for the same reason |
 
 Tracking requests are recognised for GA4, Google Ads, Floodlight, Meta and TikTok. If your
-site sends to a server-side tagging domain, set `SGTM_ORIGIN` in `.env` to that domain's
-origin, for example `https://metrics.example.com`.
+site sends to a server-side tagging server, set `SGTM_ORIGIN` in `.env` to its address,
+for example `https://metrics.example.com`. If the tagging server shares your site's own
+domain, include its path, for example `https://www.example.com/metrics`.
 
 **What the report keeps.** Only measurement fields such as event name, value, currency
 and transaction id. Full addresses, cookies, headers, form values, personal data and your
@@ -269,7 +281,7 @@ The `<key>` is in the report's Key column. The states are `accepted`, `false_pos
 
 | Symptom | Fix |
 |---|---|
-| `GTM_OAUTH_CLIENT_ID and GTM_OAUTH_CLIENT_SECRET are not set` | Create `.env` (Part 3) in the repository folder and fill in both values |
+| `No Google sign-in is configured` | Create `.env` (Part 3) in the repository folder and fill it in |
 | Google says "Access blocked" or "app is in testing" | The account you chose is not a test user. Use the email you gave the facilitator, or add it under Audience → Test users (Option B) |
 | Google says `redirect_uri_mismatch` or the client was rejected | The client must be type **Desktop app**, not Web application |
 | `The Tag Manager API is not enabled` | Option B: enable the Tag Manager API in your project and wait a minute |
@@ -285,9 +297,9 @@ The `<key>` is in the report's Key column. The states are `accepted`, `false_pos
 
 - This is not Tag Assistant: there is no list of tags fired, triggers or variables. The
   report shows what was actually sent over the network.
-- Containers loaded through a custom or obfuscated loader (some server-side setups, such
-  as Stape's custom loader) may not be detected, because the tool looks for `gtm.js` with
-  your container's id in the address.
+- Custom loaders are supported: if your site loads Tag Manager from your own domain or
+  through Stape's custom loader, the tool recognises the container by its content. To do
+  that it fetches each script on the page itself, which can make pages load a little slower.
 - Server containers cannot be previewed with this tool, only web containers.
 - Tag Manager's API is believed to serve the workspace as of its latest preview build. If
   recent changes don't show, click Preview once more in Tag Manager and run again.

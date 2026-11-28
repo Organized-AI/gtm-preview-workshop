@@ -15,8 +15,11 @@ import {joinTags} from './tag-assistant.mjs';
 import {redact} from './safety.mjs';
 import {ensureChrome,ENDPOINT} from './chrome.mjs';
 import {containerDir,loadDispositions,applyDispositions} from './dispositions.mjs';
-import {signIn,tagManager,parseGtmUrl} from './google.mjs';
+import {signIn,signInViaService,tagManager,parseGtmUrl} from './google.mjs';
 
+// The hosted sign-in service used when no client is configured. Empty until one is
+// deployed; GTM_SIGNIN_URL overrides it.
+export const SIGNIN_URL='';
 const CANARY_EVENTS=['gtm_preview_canary','kernel_preview_canary'];
 
 // The preview address for a gtm.js request of this container, or null for any other request.
@@ -28,16 +31,37 @@ export function previewGtmUrl(raw,publicId,tokens){
  return u.href;
 }
 
+// A script that is this container, however it was fetched: custom loaders (Stape's, or a
+// first-party proxy) serve gtm.js from an address that names neither gtm.js nor the id.
+export const isContainerScript=(body,publicId)=>body.includes(publicId)&&/google_tag_manager|googletagmanager/.test(body);
+
 // Open `site` in preview mode in `context` and record what it sends.
 // With a journey, its safe clicks run; otherwise each page load is a step and
 // `waitForUser` (if given) holds the browser open while the person browses.
-export async function runPreview({context,site,publicId,tokens,journey,canary,serverOrigin,waitForUser,settleMs=1500}){
+export async function runPreview({context,site,publicId,tokens,journey,canary,serverOrigin,waitForUser,settleMs=1500,gtmOrigin='https://www.googletagmanager.com'}){
  const tap=await observe(context,{serverOrigin});
- const status={container:publicId,workspaceId:tokens.workspaceId??null,gtmJs:{rewritten:0,status:null},containerLoaded:false,canary:canary?'not seen':'not configured',pages:0};
+ const status={container:publicId,workspaceId:tokens.workspaceId??null,gtmJs:{rewritten:0,status:null,via:null},containerLoaded:false,canary:canary?'not seen':'not configured',pages:0};
  const ours=new WeakSet();
- const rewrite=route=>{const url=previewGtmUrl(route.request().url(),publicId,tokens);if(!url)return route.fallback();status.gtmJs.rewritten++;ours.add(route.request());return route.fallback({url});};
+ const rewrite=route=>{const url=previewGtmUrl(route.request().url(),publicId,tokens);if(!url)return route.fallback();status.gtmJs.rewritten++;status.gtmJs.via='gtm.js';ours.add(route.request());return route.fallback({url});};
  const onResponse=response=>{if(ours.has(response.request()))status.gtmJs.status=response.status();};
- await context.route('**/gtm.js*',rewrite);context.on('response',onResponse);
+ // Custom loaders: fetch each other script, and if it turns out to be this container,
+ // answer with the preview build from Google instead. Anything else passes through untouched.
+ const draftUrl=previewGtmUrl(`${gtmOrigin}/gtm.js?id=${encodeURIComponent(publicId)}`,publicId,tokens);
+ const sniff=async route=>{
+  const request=route.request();
+  if(request.resourceType()!=='script'||request.method()!=='GET'||ours.has(request)||new URL(request.url()).searchParams.has('gtm_auth'))return route.fallback();
+  let response;try{response=await route.fetch();}catch{return route.fallback().catch(()=>{});}
+  try{
+   const type=response.headers()['content-type']||'';
+   if(response.ok()&&/javascript|ecmascript|text\/plain/i.test(type)&&isContainerScript(await response.text(),publicId)){
+    const draft=await route.fetch({url:draftUrl});
+    status.gtmJs.rewritten++;status.gtmJs.via='custom loader';status.gtmJs.status=draft.status();
+    if(draft.ok())return await route.fulfill({response:draft});
+   }
+   return await route.fulfill({response});
+  }catch{return route.fallback().catch(()=>{});}
+ };
+ await context.route('**/*',sniff);await context.route('**/gtm.js*',rewrite);context.on('response',onResponse);
  const page=await context.newPage();
  try{
   if(journey)await runJourney(page,journey,tap,site);
@@ -54,13 +78,13 @@ export async function runPreview({context,site,publicId,tokens,journey,canary,se
   if(journey)status.pages=tap.observations.navigation.length;
   return {observations:tap.observations,status,page};
  }finally{
-  await context.unroute('**/gtm.js*',rewrite).catch(()=>{});context.off('response',onResponse);
+  await context.unroute('**/gtm.js*',rewrite).catch(()=>{});await context.unroute('**/*',sniff).catch(()=>{});context.off('response',onResponse);
  }
 }
 
 // The verdict on preview mode itself, before any finding about the container.
 export function previewVerdict(status){
- if(!status.gtmJs.rewritten)return {ok:false,text:`The page never requested gtm.js for ${status.container}. Check that this container is installed on the page you opened.`};
+ if(!status.gtmJs.rewritten)return {ok:false,text:`The page never loaded ${status.container}. Check that this container is installed on the page you opened.`};
  if(status.gtmJs.status!==200)return {ok:false,text:`Tag Manager refused the preview build (HTTP ${status.gtmJs.status??'no response'}). Click Preview once in Tag Manager for this workspace, then run again.`};
  if(status.canary==='not seen')return {ok:false,text:'The preview build loaded, but the canary tag did not fire. Check that the canary tag is in this workspace with the trigger All Pages, and that its value matches.'};
  return {ok:true,text:status.canary==='seen'?'Preview mode confirmed: the canary tag from your unpublished workspace fired.':'The preview build of your workspace loaded. Add the canary tag to prove it is the draft (see the guide).'};
@@ -68,7 +92,7 @@ export function previewVerdict(status){
 
 export function previewMarkdown(status){
  const verdict=previewVerdict(status);
- return `# GTM preview\n\n${verdict.text}\n\n| | |\n|---|---|\n| Container | ${status.container} |\n| Workspace | ${status.workspaceId} |\n| Preview gtm.js requests | ${status.gtmJs.rewritten} (HTTP ${status.gtmJs.status??'—'}) |\n| Container running on the page | ${status.containerLoaded?'yes':'no'} |\n| Canary | ${status.canary} |\n| Pages seen | ${status.pages} |\n\nNothing was published. The preview tokens and your Google sign-in are not in this report.\n\n`;
+ return `# GTM preview\n\n${verdict.text}\n\n| | |\n|---|---|\n| Container | ${status.container} |\n| Workspace | ${status.workspaceId} |\n| Preview build served | ${status.gtmJs.rewritten} time(s), HTTP ${status.gtmJs.status??'—'}${status.gtmJs.via?`, through ${status.gtmJs.via}`:''} |\n| Container running on the page | ${status.containerLoaded?'yes':'no'} |\n| Canary | ${status.canary} |\n| Pages seen | ${status.pages} |\n\nNothing was published. The preview tokens and your Google sign-in are not in this report.\n\n`;
 }
 
 async function choose(rl,label,items,render){
@@ -104,13 +128,23 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
  const rl=process.stdin.isTTY?createInterface({input:process.stdin,output:process.stdout}):null;
  const secrets=[];let browser,page;
  try{
-  const {accessToken}=await signIn({clientId:process.env.GTM_OAUTH_CLIENT_ID,clientSecret:process.env.GTM_OAUTH_CLIENT_SECRET});
-  secrets.push(accessToken);console.log('Signed in to Google.');
-  const gtm=tagManager(accessToken);
-  const target=await pickWorkspace(gtm,rl,option('--gtm-url'));
-  console.log(`Building the preview of ${target.name} (${target.publicId}), workspace ${target.workspaceId}…`);
-  const tokens=await gtm.previewTokens(target);secrets.push(tokens.auth);
-  if(tokens.syncError)console.log('Note: Tag Manager reports the workspace is out of sync with the live version.');
+  let target,tokens;const env=process.env;
+  if(env.GTM_AUTH&&env.GTM_PREVIEW&&env.GTM_PUBLIC_ID){
+   // Preview tokens you already have (for example from a Tag Manager MCP): no Google sign-in.
+   target={publicId:env.GTM_PUBLIC_ID,name:env.GTM_PUBLIC_ID};tokens={auth:env.GTM_AUTH,preview:env.GTM_PREVIEW,workspaceId:env.GTM_WORKSPACE_ID??null};
+   console.log(`Using the preview tokens in the environment for ${target.publicId}.`);
+  }else{
+   // Your own Google client if you set one; otherwise the hosted sign-in service.
+   const service=env.GTM_SIGNIN_URL||SIGNIN_URL;
+   const {accessToken}=env.GTM_OAUTH_CLIENT_ID||!service?await signIn({clientId:env.GTM_OAUTH_CLIENT_ID,clientSecret:env.GTM_OAUTH_CLIENT_SECRET}):await signInViaService({service});
+   secrets.push(accessToken);console.log('Signed in to Google.');
+   const gtm=tagManager(accessToken);
+   target=await pickWorkspace(gtm,rl,option('--gtm-url'));
+   console.log(`Building the preview of ${target.name} (${target.publicId}), workspace ${target.workspaceId}…`);
+   tokens=await gtm.previewTokens(target);
+   if(tokens.syncError)console.log('Note: Tag Manager reports the workspace is out of sync with the live version.');
+  }
+  secrets.push(tokens.auth);
   const site=option('--site')??(rl?(await rl.question(`Which page should open? (a page where ${target.publicId} is installed): `)).trim():undefined);
   if(!site||!/^https?:\/\//.test(site))throw Error('A page address starting with https:// is needed (--site).');
   const journeyFile=option('--journey');const journey=journeyFile?JSON.parse(await readFile(journeyFile)):undefined;
