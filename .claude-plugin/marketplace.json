@@ -1,0 +1,6 @@
+{
+  "name": "gtm-preview-workshop",
+  "description": "GTM preview mode with your own Google sign-in, and a report of what your tags sent",
+  "owner": { "name": "Organized AI" },
+  "plugins": [{ "name": "gtm-workshop", "source": "./" }]
+}

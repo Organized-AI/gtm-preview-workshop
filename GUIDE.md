@@ -188,7 +188,7 @@ The terminal then prints one of these and where the report is:
 | The preview build of your workspace loaded. | It worked; add the canary tag to prove it is the draft |
 | The page never loaded GTM-… | That container is not installed on the page you opened |
 | Tag Manager refused the preview build | Click Preview once in Tag Manager for this workspace, then run again |
-| The preview build loaded, but the canary tag did not fire | The canary tag is missing from this workspace, has another trigger, or another value |
+| The preview build loaded, but the canary tag did not fire | The canary tag is missing from this workspace, has another trigger, or another value. Or the site's Content Security Policy blocks inline scripts, which stops every Custom HTML tag: the report then shows a `page_error` naming `script-src` |
 
 **Tags in preview mode send real data**, exactly as with Tag Manager's own Preview. If
 your analytics must stay clean, browse lightly or use a test property.
@@ -249,7 +249,11 @@ npm run preview -- --canary canary-1 --gtm-url "<your Tag Manager address>" --si
 - Only `click` actions are supported. `selector` is a CSS selector.
 - `expectedEvent` is a dataLayer event the click must produce.
 - `requiredParams` are fields every tracking request from that click must carry.
-- `pageBudget` caps how many pages the journey may visit (1–20).
+- `pageBudget` caps how many pages the journey may visit (1–20). The page it opens counts as one,
+  and so does every address change after it, including `#section` links on a one-page
+  site. Allow one more than the number of clicks that change the address.
+- Clicks run in order on whatever the page shows at that moment. If a click hides part of
+  the page, put the clicks that need that part first.
 - Journeys never submit forms, leave the site, or click anything that looks like
   payment, checkout, ordering, deleting or removing.
 
