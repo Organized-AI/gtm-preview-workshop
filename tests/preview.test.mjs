@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {chromium} from 'playwright-core';
 import {createServer} from 'node:http';
-import {runPreview,previewVerdict,isContainerScript} from '../runtime/local/preview.mjs';
+import {runPreview,previewVerdict,isContainerScript,buildHasCanary} from '../runtime/local/preview.mjs';
 import {check} from '../runtime/local/checks.mjs';
 
 // A whole site, its container and GA4, served inside the dedicated Chrome: no network.
@@ -41,6 +41,23 @@ test('preview mode: a container that is not on the page is reported, and the liv
   assert.equal(run.status.gtmJs.rewritten,0);assert.equal(run.status.canary,'not seen');assert(!fake.seen.includes('auth-code-secret'));
   assert.match(previewVerdict(run.status).text,/never loaded GTM-NOTHERE/);
  }finally{await page?.close();await fake.close();await browser.close();}
+});
+
+test('a canary the page will not run still proves the draft was served',async()=>{
+ const browser=await chromium.connectOverCDP('http://127.0.0.1:9222');const context=browser.contexts()[0];let page;
+ // The draft carries the canary as text it would inject, as Tag Manager does for a Custom HTML tag; nothing runs it.
+ const blocked=draft=>`window.google_tag_manager={'GTM-ABC123':{}};${draft?'var html="<script>window.__gtmPreviewCanary=\\"canary-1\\";</script>";':''}`;
+ const handlers=[
+  ['https://shop.test/**',route=>route.fulfill({contentType:'text/html',body:html('/')})],
+  ['https://www.googletagmanager.com/gtm.js*',route=>route.fulfill({contentType:'application/javascript',body:blocked(new URL(route.request().url()).searchParams.get('gtm_auth')===TOKENS.auth)})],
+ ];
+ for(const [pattern,handler]of handlers)await context.route(pattern,handler);
+ try{
+  const run=await runPreview({context,site:'https://shop.test/',publicId:'GTM-ABC123',tokens:TOKENS,canary:'canary-1',settleMs:300});page=run.page;
+  assert.equal(run.status.canary,'in the draft, did not run');
+  const verdict=previewVerdict(run.status);assert.equal(verdict.ok,true);assert.match(verdict.text,/draft was served/);
+  assert.equal(buildHasCanary(blocked(true),'canary-2'),false);assert.equal(buildHasCanary(blocked(false),'canary-1'),false);
+ }finally{await page?.close();for(const [pattern,handler]of handlers)await context.unroute(pattern,handler);await browser.close();}
 });
 
 test('preview mode with a journey: the safe-click guard and the preview rewrite both apply',async()=>{

@@ -10,7 +10,7 @@ Plan on about 45 minutes. Parts 1 and 2 can be done before the workshop.
 |---|---|---|
 | [1. Install](#1-install) | Node, Chrome and this repository | 10 min |
 | [2. Warm-up](#2-warm-up-the-demo) | Run the tool on a test site that is broken on purpose | 5 min |
-| [3. Google sign-in](#3-set-up-google-sign-in) | Two values in a `.env` file | 5–15 min |
+| [3. Google sign-in](#3-google-sign-in) | Nothing to set up; alternatives if you want them | 1 min |
 | [4. Your container](#4-prepare-your-container) | Choose a container and workspace, add a canary tag | 10 min |
 | [5. Preview](#5-run-preview-mode) | `npm run preview` | 10 min |
 | [6. The report](#6-read-the-report) | What each finding means | 5 min |
@@ -65,30 +65,27 @@ FAIL: 8 findings; reports/demo/report.md
 That is the expected result: the test site has eight problems built in. Open
 `reports/demo/report.md` to see them. [Part 6](#6-read-the-report) explains each kind.
 
-## 3. Set up Google sign-in
+## 3. Google sign-in
 
-The tool signs in to Google as you, in your normal browser, so it can ask Tag Manager for
-your workspace's preview. It needs to know which sign-in to use. That goes in a file named
-`.env` in the repository folder:
+**There is nothing to set up.** When you run the preview, a Google sign-in page opens in
+your normal browser. Sign in with the Google account you use for Tag Manager, and the
+tool can then preview any web container that account can edit.
 
-```bash
-cp .env.example .env
-```
+The sign-in goes through a small service at `gtm-preview.organizedai.vip`, run by the
+workshop's authors. It asks Google for the two permissions listed below, hands your
+computer an access token that lasts one hour, and keeps nothing about you.
 
-Then open `.env` in a text editor and fill it in using **one** of the options below.
-Never commit `.env` or share it; it is already excluded from git.
+Google shows **"Google hasn't verified this app"** on the way. Click **Advanced**, then
+**Go to gtm-preview.organizedai.vip**, and continue.
 
-### Option A: the workshop's sign-in (recommended at the workshop)
+The options below are for people who would rather not use that service. Each goes in a
+file named `.env` in the repository folder (`cp .env.example .env`). Never commit `.env`
+or share it; it is already excluded from git.
 
-Your facilitator gives you one of these:
+### Option A: a sign-in from your facilitator
 
-- **A sign-in address.** Put it in `GTM_SIGNIN_URL`. Nothing else is needed, and it is not
-  a secret.
-- **A client ID and client secret.** Put them in `GTM_OAUTH_CLIENT_ID` and
-  `GTM_OAUTH_CLIENT_SECRET`.
-
-If the facilitator asks for your Google email beforehand, send the one you will sign in
-with: while a sign-in is in Google's testing mode, only listed accounts can use it.
+Put the address they give you in `GTM_SIGNIN_URL`, or the client ID and client secret in
+`GTM_OAUTH_CLIENT_ID` and `GTM_OAUTH_CLIENT_SECRET`.
 
 ### Option B: your own Google Cloud project
 
@@ -168,9 +165,9 @@ Leave out `--canary canary-1` if you skipped the canary tag.
 
 What happens:
 
-1. **Google sign-in opens in your normal browser.** Choose the account you set up in
-   Part 3. Because the app is in Testing, Google shows "Google hasn't verified this app":
-   click **Continue**. Leave both permissions ticked and click **Continue** again. The
+1. **Google sign-in opens in your normal browser.** Choose the Google account you use
+   for Tag Manager. Google shows "Google hasn't verified this app": click **Advanced**,
+   then the **Go to …** link. Leave both permissions ticked and click **Continue** again. The
    page then says "Signed in"; close it and go back to the terminal.
 2. **Paste the Tag Manager address** from Part 4 when asked, and press Enter. If you press
    Enter without pasting, you can choose the account, container and workspace from a list.
@@ -285,7 +282,7 @@ The `<key>` is in the report's Key column. The states are `accepted`, `false_pos
 
 | Symptom | Fix |
 |---|---|
-| `No Google sign-in is configured` | Create `.env` (Part 3) in the repository folder and fill it in |
+| Sign-in could not be completed | Run the command again; a sign-in page left open for more than ten minutes expires |
 | Google says "Access blocked" or "app is in testing" | The account you chose is not a test user. Use the email you gave the facilitator, or add it under Audience → Test users (Option B) |
 | Google says `redirect_uri_mismatch` or the client was rejected | The client must be type **Desktop app**, not Web application |
 | `The Tag Manager API is not enabled` | Option B: enable the Tag Manager API in your project and wait a minute |

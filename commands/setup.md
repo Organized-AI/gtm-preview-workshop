@@ -12,14 +12,12 @@ can, and finish with a short list of what is ready and what the person still has
 3. **Dependencies.** Run `npm ci` if `node_modules` is missing.
 4. **The tool's Chrome.** Run `npm run chrome` in the background. It opens a separate
    Chrome window with its own profile and never touches the person's everyday Chrome.
-5. **Sign-in settings.** If `.env` is missing, copy `.env.example` to `.env`. Then report
-   which sign-in option is filled in by checking which names have a value. Never print,
-   quote or copy a value from `.env`. The options are:
+5. **Sign-in.** Nothing is needed: with no `.env`, the preview opens Google sign-in in the
+   person's browser through the hosted service. If a `.env` exists, report which of these
+   names have a value, because they change how sign-in works. Never print, quote or copy
+   a value from `.env`:
    - `GTM_SIGNIN_URL`, a sign-in address from a workshop facilitator
    - `GTM_OAUTH_CLIENT_ID` and `GTM_OAUTH_CLIENT_SECRET`, a Google "Desktop app" client
    - `GTM_PUBLIC_ID`, `GTM_AUTH` and `GTM_PREVIEW`, preview tokens (no Google sign-in)
-
-   If none is filled in, point the person to part 3 of `GUIDE.md` and ask them to edit
-   `.env` themselves. Do not ask them to paste a secret into the chat.
 6. **Next step.** Suggest `/gtm-workshop:demo` to try the test site, then
    `/gtm-workshop:preview` for their own container.

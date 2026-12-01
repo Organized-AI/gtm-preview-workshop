@@ -17,10 +17,12 @@ import {ensureChrome,ENDPOINT} from './chrome.mjs';
 import {containerDir,loadDispositions,applyDispositions} from './dispositions.mjs';
 import {signIn,signInViaService,tagManager,parseGtmUrl} from './google.mjs';
 
-// The hosted sign-in service used when no client is configured. Empty until one is
-// deployed; GTM_SIGNIN_URL overrides it.
-export const SIGNIN_URL='';
+// The hosted sign-in service used when no client is configured. GTM_SIGNIN_URL overrides it.
+export const SIGNIN_URL='https://gtm-preview.organizedai.vip';
 const CANARY_EVENTS=['gtm_preview_canary','kernel_preview_canary'];
+const CANARY_MARK=/__gtmPreviewCanary|__kernelPreviewCanary|gtm_preview_canary|kernel_preview_canary/;
+// The canary tag is written into this build, whether or not the page lets it run.
+export const buildHasCanary=(body,canary)=>Boolean(canary)&&body.includes(canary)&&CANARY_MARK.test(body);
 
 // The preview address for a gtm.js request of this container, or null for any other request.
 // Works for gtm.js served from Google or from a first-party path that keeps `id=`.
@@ -41,9 +43,10 @@ export const isContainerScript=(body,publicId)=>body.includes(publicId)&&/google
 export async function runPreview({context,site,publicId,tokens,journey,canary,serverOrigin,waitForUser,settleMs=1500,gtmOrigin='https://www.googletagmanager.com'}){
  const tap=await observe(context,{serverOrigin});
  const status={container:publicId,workspaceId:tokens.workspaceId??null,gtmJs:{rewritten:0,status:null,via:null},containerLoaded:false,canary:canary?'not seen':'not configured',pages:0};
- const ours=new WeakSet();
+ const ours=new WeakSet();let inBuild=false;
+ const mark=body=>{if(buildHasCanary(body,canary))inBuild=true;};
  const rewrite=route=>{const url=previewGtmUrl(route.request().url(),publicId,tokens);if(!url)return route.fallback();status.gtmJs.rewritten++;status.gtmJs.via='gtm.js';ours.add(route.request());return route.fallback({url});};
- const onResponse=response=>{if(ours.has(response.request()))status.gtmJs.status=response.status();};
+ const onResponse=response=>{if(!ours.has(response.request()))return;status.gtmJs.status=response.status();response.text().then(mark,()=>{});};
  // Custom loaders: fetch each other script, and if it turns out to be this container,
  // answer with the preview build from Google instead. Anything else passes through untouched.
  const draftUrl=previewGtmUrl(`${gtmOrigin}/gtm.js?id=${encodeURIComponent(publicId)}`,publicId,tokens);
@@ -56,7 +59,7 @@ export async function runPreview({context,site,publicId,tokens,journey,canary,se
    if(response.ok()&&/javascript|ecmascript|text\/plain/i.test(type)&&isContainerScript(await response.text(),publicId)){
     const draft=await route.fetch({url:draftUrl});
     status.gtmJs.rewritten++;status.gtmJs.via='custom loader';status.gtmJs.status=draft.status();
-    if(draft.ok())return await route.fulfill({response:draft});
+    if(draft.ok()){mark(await draft.text());return await route.fulfill({response:draft});}
    }
    return await route.fulfill({response});
   }catch{return route.fallback().catch(()=>{});}
@@ -73,6 +76,9 @@ export async function runPreview({context,site,publicId,tokens,journey,canary,se
   await page.waitForTimeout(settleMs);
   status.containerLoaded=await page.evaluate(id=>Boolean(window.google_tag_manager?.[id]),publicId).catch(()=>false);
   if(canary)status.canary=await page.waitForFunction(([value,events])=>window.__gtmPreviewCanary===value||window.__kernelPreviewCanary===value||(window.dataLayer||[]).some(e=>e&&events.includes(e.event)&&e.canary===value),[canary,CANARY_EVENTS],{timeout:10000}).then(()=>'seen',()=>'not seen');
+  // A site's security policy can stop a Custom HTML tag from running. The draft was still
+  // served if the canary tag is written into the build the browser received.
+  if(status.canary==='not seen'&&inBuild)status.canary='in the draft, did not run';
   if(waitForUser)await waitForUser(page);
   await tap.flush();
   if(journey)status.pages=tap.observations.navigation.length;
@@ -87,6 +93,7 @@ export function previewVerdict(status){
  if(!status.gtmJs.rewritten)return {ok:false,text:`The page never loaded ${status.container}. Check that this container is installed on the page you opened.`};
  if(status.gtmJs.status!==200)return {ok:false,text:`Tag Manager refused the preview build (HTTP ${status.gtmJs.status??'no response'}). Click Preview once in Tag Manager for this workspace, then run again.`};
  if(status.canary==='not seen')return {ok:false,text:'The preview build loaded, but the canary tag did not fire. Check that the canary tag is in this workspace with the trigger All Pages, and that its value matches.'};
+ if(status.canary==='in the draft, did not run')return {ok:true,text:"Preview mode confirmed: your draft was served and the canary tag is in it. The page stopped the tag from running, which usually means the site's security policy blocks inline scripts. Custom HTML tags will not run on this site until that changes."};
  return {ok:true,text:status.canary==='seen'?'Preview mode confirmed: the canary tag from your unpublished workspace fired.':'The preview build of your workspace loaded. Add the canary tag to prove it is the draft (see the guide).'};
 }
 

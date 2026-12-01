@@ -12,8 +12,7 @@ reading the report. Facilitators: see [FACILITATOR.md](FACILITATOR.md).
 npm ci
 npm run chrome     # the tool's own Chrome window, separate from yours
 npm run demo       # warm-up on a deliberately broken test site: expect 8 findings
-cp .env.example .env   # then choose a Google sign-in option (GUIDE.md, part 3)
-npm run preview -- --canary canary-1
+npm run preview -- --canary canary-1   # Google sign-in opens in your browser; nothing to set up
 ```
 
 You need Node.js 22.9 or newer, Google Chrome, and a web container where you have at

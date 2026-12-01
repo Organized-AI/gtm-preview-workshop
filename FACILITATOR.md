@@ -37,7 +37,9 @@ participant's access at once. Participants can also remove the app themselves at
 
 ## Without a test-user list, and without handing out a secret
 
-Two changes remove both manual steps. Neither is in place yet.
+Two changes remove both manual steps. Both are in place for the built-in sign-in at
+`gtm-preview.organizedai.vip`, so participants need nothing from you unless you would
+rather run your own.
 
 - **No test-user list:** set the app's publishing status to **In production**. Any Google
   account can then sign in. Until Google has verified the app, people see an "unverified
