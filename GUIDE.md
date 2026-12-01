@@ -192,7 +192,8 @@ your analytics must stay clean, browse lightly or use a test property.
 
 ## 6. Read the report
 
-Open the `report.md` the terminal named, under `reports/`. The top part describes the
+Open the report the terminal named, under `reports/`: `report.html` in a browser, or
+`report.md` in a text editor. They hold the same run. The top part describes the
 preview itself; below it is one row per finding. When you browse by hand, steps are named
 `page-1`, `page-2` and so on, in the order you visited pages; with a journey, they are
 the journey's action ids.

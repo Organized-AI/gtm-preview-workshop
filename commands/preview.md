@@ -37,7 +37,8 @@ undone.
    `--journey <file>`. To browse by hand, they run the same command in their own terminal
    without `--site` and press Enter when done.
 5. **Explain the result.** The last lines say whether the draft loaded and where the
-   report is. Read that `report.md` and summarise it: was the canary seen, how many
+   report is. Read that `report.md` and summarise it, and give the path of `report.html` next to it
+   so the person can open the same report in a browser: was the canary seen, how many
    findings, and one plain sentence per finding. If the run failed, match the message to
    the Troubleshooting table in `GUIDE.md` and give the fix.
 6. **Offer next steps:** a journey for the clicks that matter, or recording a decision on

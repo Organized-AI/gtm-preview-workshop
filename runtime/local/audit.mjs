@@ -1,4 +1,5 @@
 import {chromium} from 'playwright-core';
+import {htmlReport} from './html-report.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -60,6 +61,7 @@ export async function writeReport(out,{result,evidence}){
  await writeFile(`${out}/observations.json`,JSON.stringify(evidence,null,2));
  await writeFile(`${out}/result.json`,JSON.stringify(result,null,2));
  await writeFile(`${out}/report.md`,markdown(result));
+ await writeFile(`${out}/report.html`,htmlReport({result,evidence,title:'GTM Preview Mode Automation: Audit'}));
 }
 
 // CLI: node runtime/local/audit.mjs [--site <url>] [--journeys <file>] [--out <dir>] [--no-explore] [--no-inspect] [--launch-chrome]

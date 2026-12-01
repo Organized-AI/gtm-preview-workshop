@@ -12,6 +12,7 @@ import {observe} from './observers.mjs';
 import {runJourney} from './journeys.mjs';
 import {check,markdown} from './checks.mjs';
 import {joinTags} from './tag-assistant.mjs';
+import {htmlReport} from './html-report.mjs';
 import {redact} from './safety.mjs';
 import {ensureChrome,ENDPOINT} from './chrome.mjs';
 import {containerDir,loadDispositions,applyDispositions} from './dispositions.mjs';
@@ -166,12 +167,12 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
   let result=applyDispositions(check(evidence),await loadDispositions(await containerDir(target.publicId)));
   result.preview=run.status;result.tags=joinTags(evidence);
   const out=option('--out')??`reports/preview-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}`;
-  const files=[['observations.json',JSON.stringify(evidence,null,2)],['result.json',JSON.stringify(result,null,2)],['report.md',previewMarkdown(run.status)+markdown(result).replace(/^# Local GTM audit\n\n/,'## Findings\n\n')]];
+  const files=[['observations.json',JSON.stringify(evidence,null,2)],['result.json',JSON.stringify(result,null,2)],['report.md',previewMarkdown(run.status)+markdown(result).replace(/^# Local GTM audit\n\n/,'## Findings\n\n')],['report.html',htmlReport({result,evidence,status:run.status,verdict:previewVerdict(run.status),title:'GTM Preview Mode Automation: Preview run'})]];
   // Last line of defence: nothing secret is written, whatever the code above did.
   if(files.some(([,text])=>secrets.some(s=>text.includes(s))))throw Error('A credential reached the report; nothing was written.');
   await mkdir(out,{recursive:true});for(const [name,text]of files)await writeFile(`${out}/${name}`,text);
   const verdict=previewVerdict(run.status);
-  console.log(`\n${verdict.text}\n${result.status}: ${result.findings.length} findings${result.summary.disposed?` (${result.summary.disposed} marked, ${result.summary.open} open)`:''}. Report: ${out}/report.md`);
+  console.log(`\n${verdict.text}\n${result.status}: ${result.findings.length} findings${result.summary.disposed?` (${result.summary.disposed} marked, ${result.summary.open} open)`:''}. Report: ${out}/report.md (also report.html)`);
   process.exitCode=!verdict.ok?2:result.status==='FAIL'?1:0;
  }catch(error){
   console.error(`\n${redact(String(error.message),secrets).slice(0,600)}`);process.exitCode=2;
