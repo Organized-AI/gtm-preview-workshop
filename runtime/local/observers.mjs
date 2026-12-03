@@ -10,7 +10,6 @@ export function frameOf(request){
 export async function observe(context,{serverOrigin}={}){
  const observations={version:1,events:[],hits:[],llm:[],console:[],messages:[],steps:[],navigation:[],consent:{analytics_storage:'denied',ad_storage:'denied'}};
  let step='initial';const pending=new Set();const seen=new WeakSet();
- await context.exposeBinding('__gtmExploreStep',(_source,id)=>{step=String(id);observations.steps.push({id:step,type:'click',source:'exploration',completed:true});});
  await context.exposeBinding('__gtmObserve',({frame},kind,value)=>{
   const base={step,frame:frame.parentFrame()?'iframe':'main'};
   if(kind==='event'){const event=safeEvent(value);observations.events.push({...base,...event});for(const k of ['analytics_storage','ad_storage'])if(event[k])observations.consent[k]=event[k];}

@@ -1,13 +1,13 @@
 {
   "name": "gtm-preview-workshop",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
   "description": "Google Tag Manager preview mode with your own Google sign-in, and a report of what your tags sent",
   "type": "module",
   "engines": { "node": ">=22.9" },
   "scripts": {
     "chrome": "node runtime/local/chrome.mjs",
-    "demo": "node runtime/local/audit.mjs --no-explore --no-inspect --launch-chrome --out reports/demo",
+    "demo": "node runtime/local/audit.mjs --launch-chrome --out reports/demo",
     "preview": "node --env-file-if-exists=.env runtime/local/preview.mjs",
     "disposition": "node runtime/local/dispositions.mjs",
     "test": "node --test tests/checks.test.mjs tests/decoders.test.mjs tests/dispositions.test.mjs tests/llm-sse.test.mjs tests/safety.test.mjs tests/tag-assistant.test.mjs tests/google-local.test.mjs tests/no-publish.test.mjs tests/html-report.test.mjs",
