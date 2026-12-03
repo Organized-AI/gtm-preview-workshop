@@ -20,6 +20,8 @@ import {signIn,signInViaService,tagManager,parseGtmUrl} from './google.mjs';
 
 // The hosted sign-in service used when no client is configured. GTM_SIGNIN_URL overrides it.
 export const SIGNIN_URL='https://gtm-preview.organizedai.vip';
+// kernel_preview_canary and __kernelPreviewCanary are the older canary names (the
+// "ZZ - Kernel Preview Canary" tag); canary tags that still use them keep working.
 const CANARY_EVENTS=['gtm_preview_canary','kernel_preview_canary'];
 const CANARY_MARK=/__gtmPreviewCanary|__kernelPreviewCanary|gtm_preview_canary|kernel_preview_canary/;
 // The canary tag is written into this build, whether or not the page lets it run.
