@@ -11,7 +11,7 @@ Plan on about 45 minutes. Parts 1 and 2 can be done before the workshop.
 | [1. Install](#1-install) | Node, Chrome and this repository | 10 min |
 | [2. Warm-up](#2-warm-up-the-demo) | Run the tool on a test site that is broken on purpose | 5 min |
 | [3. Google sign-in](#3-google-sign-in) | Nothing to set up; alternatives if you want them | 1 min |
-| [4. Your container](#4-prepare-your-container) | Choose a container and workspace, add a canary tag | 10 min |
+| [4. Your container](#4-your-container) | Nothing to prepare: the tool makes its workspace and canary tag | 0 min |
 | [5. Preview](#5-run-preview-mode) | `npm run preview` | 10 min |
 | [6. The report](#6-read-the-report) | What each finding means | 5 min |
 
@@ -115,68 +115,54 @@ Manager MCP connector in Claude), skip Google sign-in entirely: set `GTM_PUBLIC_
 
 ### What you are agreeing to
 
-On the consent screen Google lists two permissions:
+On the consent screen Google lists three permissions:
 
 | Permission | Why the tool needs it |
 |---|---|
-| See your Google Tag Manager data | To list your accounts, containers and workspaces, and read the workspace's preview environment |
+| See your Google Tag Manager data | To find the container your page loads and read the workspace's preview environment |
 | Manage your container versions | Required by Tag Manager to build a preview of a workspace |
+| Manage your Google Tag Manager containers | To make the `Workshop preview` workspace and its canary tag for you |
 
-It does not ask for permission to publish, or to edit tags, triggers or variables. The
+It does not ask for permission to publish. The only changes it makes are in a workspace
+named `Workshop preview`, which it creates; your other workspaces are not touched. The
 tool keeps the sign-in in memory only while it runs and stores nothing; Google's access
 expires within an hour.
 
-## 4. Prepare your container
+## 4. Your container
 
-1. **Choose a web container** you have at least **Edit** access to. Read-only access is
-   probably not enough for preview.
-2. **Choose a workspace.** A new workspace is safest: in Tag Manager, open the workspace
-   menu (top left, next to the current workspace's name) → **+** → name it
-   `Workshop preview`. Your colleagues' work in other workspaces is unaffected.
-3. **Add the canary tag** (recommended). It proves the browser received your draft and
-   not the live version. In your workspace: **Tags → New → Custom HTML**, name it
-   `ZZ - Preview Canary`, paste this, and set the trigger to **All Pages**:
+Nothing to prepare. You need **Edit** access to the web container your site loads, and
+the address of a page on your site where it is installed. On the first run the tool:
 
-   ```html
-   <script>
-     window.__gtmPreviewCanary = 'canary-1';
-     window.dataLayer = window.dataLayer || [];
-     window.dataLayer.push({ event: 'gtm_preview_canary', canary: 'canary-1' });
-   </script>
-   ```
+1. finds the container from the page (if the page hides it, it uses your only web
+   container, or asks you to add `--container GTM-…`);
+2. makes a workspace named `Workshop preview`, or reuses it on later runs;
+3. adds a tag named `ZZ - Preview Canary` to that workspace, which proves the browser
+   received your draft and not the live version;
+4. builds the workspace's preview. Nothing is submitted or published.
 
-   Save it. **Do not click Submit or Publish.** The canary only exists in your workspace.
-4. **Click Preview once** in Tag Manager for this workspace, then close the Tag Assistant
-   tab it opens. This creates the workspace's preview environment, which the tool needs.
-5. **Copy the address** from the browser's address bar while the workspace is open. It
-   looks like
-   `https://tagmanager.google.com/#/container/accounts/123…/containers/456…/workspaces/7…`.
-
-Also note the address of a page on your site where this container is installed.
+To preview changes you are making, make them in the `Workshop preview` workspace. To use
+a workspace of your own instead, add `--gtm-url` with its address (see Part 7); the tool
+then changes nothing, and adding the canary tag there is up to you.
 
 ## 5. Run preview mode
 
 With the tool's Chrome window open (`npm run chrome`):
 
 ```bash
-npm run preview -- --canary canary-1
+npm run preview -- --site https://www.example.com/
 ```
-
-Leave out `--canary canary-1` if you skipped the canary tag.
 
 What happens:
 
 1. **Google sign-in opens in your normal browser.** Choose the Google account you use
    for Tag Manager. Google shows "Google hasn't verified this app": click **Advanced**,
-   then the **Go to …** link. Leave both permissions ticked and click **Continue** again. The
-   page then says "Signed in"; close it and go back to the terminal.
-2. **Paste the Tag Manager address** from Part 4 when asked, and press Enter. If you press
-   Enter without pasting, you can choose the account, container and workspace from a list.
-3. **Type the page address** where the container is installed, for example
-   `https://www.example.com/`.
-4. **The tool's Chrome window opens your site in preview mode.** Browse it as a visitor
+   then the **Go to …** link. Leave all the permissions ticked and click **Continue** again.
+   The page then says "Signed in"; close it and go back to the terminal.
+2. **The terminal names the container and workspace** it uses, with a link to the
+   workspace in Tag Manager.
+3. **The tool's Chrome window opens your site in preview mode.** Browse it as a visitor
    would: open a few pages, click a button that should be tracked.
-5. **Press Enter in the terminal** when you are done.
+4. **Press Enter in the terminal** when you are done.
 
 The terminal then prints one of these and where the report is:
 
@@ -185,7 +171,7 @@ The terminal then prints one of these and where the report is:
 | Preview mode confirmed: the canary tag from your unpublished workspace fired. | It worked, and it is provably your draft |
 | The preview build of your workspace loaded. | It worked; add the canary tag to prove it is the draft |
 | The page never loaded GTM-… | That container is not installed on the page you opened |
-| Tag Manager refused the preview build | Click Preview once in Tag Manager for this workspace, then run again |
+| Tag Manager refused the preview build | Open the workspace in Tag Manager and click Preview once, then run again |
 | The preview build loaded, but the canary tag did not fire | The canary tag is missing from this workspace, has another trigger, or another value. Or the site's Content Security Policy blocks inline scripts, which stops every Custom HTML tag: the report then shows a `page_error` naming `script-src` |
 
 **Tags in preview mode send real data**, exactly as with Tag Manager's own Preview. If
@@ -225,6 +211,17 @@ Google sign-in are left out.
 
 ## 7. Going further
 
+### Use a workspace of your own
+
+Add `--gtm-url` with the workspace's address from your browser's address bar. The tool
+then previews that workspace as it is and changes nothing in it. Add the canary tag
+yourself if you want the proof (copy it from the `Workshop preview` workspace), and pass
+`--canary canary-1`.
+
+```bash
+npm run preview -- --gtm-url "https://tagmanager.google.com/#/container/accounts/…/containers/…/workspaces/…" --site https://www.example.com/ --canary canary-1
+```
+
 ### Repeatable journeys
 
 Instead of browsing by hand, list the clicks in a file and the tool makes them for you,
@@ -242,7 +239,7 @@ then checks each one:
 ```
 
 ```bash
-npm run preview -- --canary canary-1 --gtm-url "<your Tag Manager address>" --site https://www.example.com/ --journey my-journey.json
+npm run preview -- --site https://www.example.com/ --journey my-journey.json
 ```
 
 - Only `click` actions are supported. `selector` is a CSS selector.
@@ -289,7 +286,9 @@ The `<key>` is in the report's Key column. The states are `accepted`, `false_pos
 | Google says `redirect_uri_mismatch` or the client was rejected | The client must be type **Desktop app**, not Web application |
 | `The Tag Manager API is not enabled` | Option B: enable the Tag Manager API in your project and wait a minute |
 | `Preview needs at least Edit access` | Ask the container's admin for Edit access, or use another container |
-| `This workspace has no preview environment yet` | Do Part 4, step 4: click Preview once in Tag Manager |
+| `This workspace has no preview environment yet` | Open the workspace in Tag Manager, click Preview once, then run again |
+| `Tag Manager would not add a workspace` | A free container has room for three workspaces. Delete one you no longer need, or use `--gtm-url` with one of yours |
+| `The page does not show which container it loads` | Add `--container GTM-…` with your container's id |
 | `The workspace does not compile` | Open the workspace in Tag Manager; it shows the error. Fix it and run again |
 | `Dedicated Chrome ownership unverified` | Something else is using port 9222. Close it, then `npm run chrome` |
 | `Google Chrome was not found` | Install Chrome from google.com/chrome |

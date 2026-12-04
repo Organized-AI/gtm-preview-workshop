@@ -19,11 +19,11 @@ run or explain the tool.
 | Install | `npm ci` (Node.js 22.9 or newer) |
 | Open the tool's Chrome | `npm run chrome` (leave it running) |
 | Warm-up on the test site | `npm run demo` (expect `FAIL: 8 findings`) |
-| Preview your own container | `npm run preview -- --canary canary-1 --gtm-url "<workspace address>" --site <page address>` |
+| Preview your own site | `npm run preview -- --site <page address>` (makes the `Workshop preview` workspace and canary tag) |
 | Record a decision on a finding | `GTM_PUBLIC_ID=GTM-XXXXXXX npm run disposition -- set <key> accepted "why"` |
 | Tests | `npm test` |
 
-Run from an agent, `npm run preview` has no keyboard: it needs `--gtm-url` and `--site`,
+Run from an agent, `npm run preview` has no keyboard: it needs `--site`,
 records the page it opens, and finishes. Add `--journey <file>` to check clicks (part 7 of
 `GUIDE.md`). To browse by hand, the person runs it in their own terminal.
 
@@ -32,9 +32,9 @@ command a long timeout.
 
 ## Before a preview run
 
-Ask the person to confirm part 4 of `GUIDE.md`: Edit access, a workspace of their own, the
-canary tag saved and not published, and one click on **Preview** in Tag Manager. Remind
-them that tags in preview send real data.
+Tell the person that the tool makes a workspace named `Workshop preview` with a canary
+tag in their container, publishes nothing, and that tags in preview send real data. They
+need Edit access to the container their page loads.
 
 ## After a run
 

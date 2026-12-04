@@ -20,4 +20,4 @@ can, and finish with a short list of what is ready and what the person still has
    - `GTM_OAUTH_CLIENT_ID` and `GTM_OAUTH_CLIENT_SECRET`, a Google "Desktop app" client
    - `GTM_PUBLIC_ID`, `GTM_AUTH` and `GTM_PREVIEW`, preview tokens (no Google sign-in)
 6. **Next step.** Suggest `/gtm-workshop:demo` to try the test site, then
-   `/gtm-workshop:preview` for their own container.
+   `/gtm-workshop:preview <page address>` for their own site.

@@ -1,45 +1,47 @@
 ---
-description: Open your site with your unpublished Tag Manager draft and report what your tags sent
-argument-hint: "[Tag Manager workspace address] [page address]"
+description: Open your site with an unpublished Tag Manager draft and report what your tags sent
+argument-hint: "[page address on your site]"
 ---
 
-Run GTM preview mode on the person's own container. Arguments, if given: $ARGUMENTS
+Run GTM preview mode on the person's own site. Arguments, if given: $ARGUMENTS
 
 **Rules.** Never publish, submit or create a version. Never print a value from `.env`,
 a preview token or a Google token. Never complete a real order or a form that cannot be
-undone.
+undone. The person may not be technical: say what you are doing in plain words, and tell
+them clearly when they need to act.
 
-1. **Collect two addresses**, from the arguments or by asking:
-   - the Tag Manager workspace address, which looks like
-     `https://tagmanager.google.com/#/container/accounts/…/containers/…/workspaces/…`
-   - a page on their site where that container is installed
-2. **Check the container is prepared** (part 4 of `GUIDE.md`). Ask the person to confirm:
-   - they have Edit access and are using a workspace of their own
-   - the canary tag is in that workspace, saved and not published
-   - they clicked **Preview** once in Tag Manager for that workspace
-
-   If they skipped the canary tag, leave `--canary` out of the command.
-3. **Warn once** that tags in preview send real data, the same as Tag Manager's own
-   Preview.
-4. **Run it.** Make sure the tool's Chrome is open (`npm run chrome`, in the background),
-   then run, with a long timeout because the person has to sign in:
+1. **Get the tool.** If the current folder is not a checkout of `gtm-preview-workshop`
+   (its `package.json` has that name), look for a `gtm-preview-workshop` folder here; if
+   there is none, run `git clone https://github.com/Organized-AI/gtm-preview-workshop.git`.
+   Work inside that folder from now on. Node.js 22.9 or newer, Git and Google Chrome are
+   needed: if one is missing, tell the person how to install it and wait. Run `npm ci`
+   if `node_modules` is missing.
+2. **Get the page address**, from the arguments or by asking: a page on their site where
+   their Tag Manager container is installed, starting with `https://`.
+3. **Tell them, once,** that the tool will make a workspace named `Workshop preview` with
+   a tag named `ZZ - Preview Canary` in their container, publishes nothing, and that tags
+   in preview send real data, the same as Tag Manager's own Preview.
+4. **Run it.** Start the tool's Chrome (`npm run chrome`, in the background), then run,
+   with a long timeout because the person has to sign in:
 
    ```
-   npm run preview -- --canary canary-1 --gtm-url "<workspace address>" --site <page address>
+   npm run preview -- --site <page address>
    ```
 
-   Google sign-in opens in the person's normal browser. Tell them to choose their
-   account, click Continue past "Google hasn't verified this app", and leave both
-   permissions ticked.
+   Google sign-in opens in the person's normal browser. Tell them now: choose the account
+   they use for Tag Manager, click Advanced then "Go to …" past "Google hasn't verified
+   this app", and leave all the permissions ticked.
+
+   If the run says the page does not show its container, run it again with
+   `--container GTM-…` using the id the person picks from the list it printed.
 
    Run from here, the tool records the page it opens and then finishes. To check clicks
    as well, write a journey file (part 7 of `GUIDE.md`) with them and add
-   `--journey <file>`. To browse by hand, they run the same command in their own terminal
-   without `--site` and press Enter when done.
-5. **Explain the result.** The last lines say whether the draft loaded and where the
-   report is. Give the person the path of that `report.html` first: it is the report
-   to open in a browser. Then read `report.md` next to it (the same run as text) and summarise: was the canary seen, how many
-   findings, and one plain sentence per finding. If the run failed, match the message to
-   the Troubleshooting table in `GUIDE.md` and give the fix.
+   `--journey <file>`.
+5. **Explain the result.** Give the person the full path of `report.html` first: it is
+   the report to open in a browser. Then read `report.md` next to it (the same run as
+   text) and summarise in plain words: was the canary seen, how many findings, and one
+   sentence per finding. Give them the workspace link the run printed. If the run failed,
+   match the message to the Troubleshooting table in `GUIDE.md` and give the fix.
 6. **Offer next steps:** a journey for the clicks that matter, or recording a decision on
    a known finding with `npm run disposition` (part 7 of `GUIDE.md`).

@@ -42,7 +42,7 @@ test('sign-in: forged state is ignored, cancel and missing permissions are expla
  assert.equal((await signIn({...CLIENT,fetch,open:forged,print:()=>{}})).accessToken,'ya29.test-access-token');
  await assert.rejects(signIn({...CLIENT,fetch,open:browser(challenge,{query:s=>`error=access_denied&state=${s}`}),print:()=>{}}),/cancelled/);
  const partial=tokenEndpoint({challenge,scope:SCOPES[0]});
- await assert.rejects(signIn({...CLIENT,fetch:partial.fetch,open:browser(challenge),print:()=>{}}),/Both Tag Manager permissions/);
+ await assert.rejects(signIn({...CLIENT,fetch:partial.fetch,open:browser(challenge),print:()=>{}}),/All the Tag Manager permissions/);
  await assert.rejects(signIn({...CLIENT,clientSecret:'wrong',fetch,open:browser(challenge),print:()=>{}}),/Desktop app/);
  await assert.rejects(signIn({clientId:'',clientSecret:'',print:()=>{}}),/GTM_OAUTH_CLIENT_ID/);
  await assert.rejects(signIn({...CLIENT,fetch,open:()=>{},print:()=>{},timeoutMs:200}),/Timed out/);
@@ -91,4 +91,43 @@ test('Tag Manager address, preview gtm.js address, verdicts and redaction',()=>{
  assert.equal(previewVerdict(base).ok,true);assert.equal(previewVerdict({...base,canary:'not configured'}).ok,true);
  for(const bad of [{gtmJs:{rewritten:0,status:null}},{gtmJs:{rewritten:1,status:404}},{canary:'not seen'}])assert.equal(previewVerdict({...base,...bad}).ok,false);
  assert.doesNotMatch(JSON.stringify(redact({a:'Bearer ya29.abc-def',b:'x auth-code-secret y'},['auth-code-secret'])),/ya29\.abc|auth-code-secret/);
+});
+
+import {findContainer,prepareWorkspace,containerIdsIn,canaryHtml,WORKSPACE_NAME,CANARY_TAG} from '../runtime/local/google.mjs';
+// A Tag Manager stand-in that records every write.
+function fakeGtm({containers,workspaces=[],tags=[]}){
+ const writes=[];
+ return {writes,
+  accounts:async()=>[{accountId:'1'}],containers:async()=>containers,
+  lookup:async id=>{const c=containers.find(x=>x.publicId===id);if(!c){const e=Error('not found');e.status=404;throw e;}return c;},
+  workspaces:async()=>workspaces,
+  createWorkspace:async(a,c,body)=>{writes.push(['workspace',body.name]);return {workspaceId:'9',...body};},
+  tags:async()=>tags,
+  createTag:async(a,c,w,body)=>{writes.push(['tag',w,body.name,body.firingTriggerId[0]]);return body;},
+  updateTag:async(a,c,w,id,body)=>{writes.push(['update',w,id]);return body;}};
+}
+const web=(id,n)=>({accountId:'1',containerId:String(n),publicId:id,name:'Site '+n,usageContext:['web']});
+test('automatic setup: the container comes from the page, else the only one, else ask',async()=>{
+ assert.deepEqual(containerIdsIn('<script src="https://www.googletagmanager.com/gtm.js?id=GTM-ABC123"></script> GTM-ABC123 GTM-ZZ9999'),['GTM-ABC123','GTM-ZZ9999']);
+ const two=fakeGtm({containers:[web('GTM-ABC123',1),web('GTM-DEF456',2),{...web('GTM-SRV111',3),usageContext:['server']}]});
+ assert.equal((await findContainer(two,{pageIds:['GTM-DEF456','GTM-OTHER1']})).containerId,'2');
+ assert.equal((await findContainer(two,{pageIds:[],publicId:'GTM-ABC123'})).containerId,'1');
+ await assert.rejects(findContainer(two,{pageIds:[]}),/--container and one of yours: GTM-ABC123 \(Site 1\), GTM-DEF456/);
+ await assert.rejects(findContainer(two,{pageIds:['GTM-NOTME1']}),/loads GTM-NOTME1, which your Google account cannot see/);
+ await assert.rejects(findContainer(two,{pageIds:['GTM-SRV111']}),/cannot see/);   // server containers are never previewed here
+ assert.equal((await findContainer(fakeGtm({containers:[web('GTM-ONLY11',5)]}),{pageIds:[]})).publicId,'GTM-ONLY11');
+});
+test('automatic setup: makes the workspace and canary tag once, and touches nothing else',async()=>{
+ const fresh=fakeGtm({containers:[],workspaces:[{workspaceId:'1',name:'Default Workspace'}]});
+ assert.deepEqual(await prepareWorkspace(fresh,{accountId:'1',containerId:'2',canary:'canary-1',print:()=>{}}),{workspaceId:'9'});
+ assert.deepEqual(fresh.writes,[['workspace',WORKSPACE_NAME],['tag','9',CANARY_TAG,'2147479553']]);
+ const ready=fakeGtm({containers:[],workspaces:[{workspaceId:'4',name:WORKSPACE_NAME}],tags:[{tagId:'7',name:CANARY_TAG,parameter:[{key:'html',value:canaryHtml('canary-1')}]}]});
+ assert.deepEqual(await prepareWorkspace(ready,{accountId:'1',containerId:'2',canary:'canary-1',print:()=>{}}),{workspaceId:'4'});
+ assert.deepEqual(ready.writes,[]);
+ const other=fakeGtm({containers:[],workspaces:[{workspaceId:'4',name:WORKSPACE_NAME}],tags:[{tagId:'7',name:CANARY_TAG,parameter:[{key:'html',value:canaryHtml('old-1')}]}]});
+ await prepareWorkspace(other,{accountId:'1',containerId:'2',canary:'canary-2',print:()=>{}});
+ assert.deepEqual(other.writes,[['update','4','7']]);
+ await assert.rejects(prepareWorkspace(fresh,{accountId:'1',containerId:'2',canary:"x';alert(1)//",print:()=>{}}),/only letters/);
+ const full=fakeGtm({containers:[]});full.createWorkspace=async()=>{const e=Error('limit');e.status=400;throw e;};
+ await assert.rejects(prepareWorkspace(full,{accountId:'1',containerId:'2',canary:'canary-1',print:()=>{}}),/room for three/);
 });

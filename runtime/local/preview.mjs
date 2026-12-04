@@ -1,9 +1,11 @@
-// Preview mode in the dedicated Chrome: sign in with Google, pick a container you can
-// edit, and open your site with that workspace's unpublished draft instead of the live
+// Preview mode in the dedicated Chrome: sign in with Google, find the container your page
+// loads, and open your site with an unpublished workspace's draft instead of the live
 // container, the same build Tag Manager's own Preview serves. Then browse (or run a
 // journey) and get a findings report.
 //
-// It never publishes, never edits the container, and stores no Google credential.
+// Given only --site, it prepares a workspace named "Workshop preview" with a canary tag
+// (see prepareWorkspace in google.mjs). It changes nothing else in the container, never
+// publishes, and stores no Google credential.
 import {chromium} from 'playwright-core';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createInterface} from 'node:readline/promises';
@@ -16,7 +18,7 @@ import {htmlReport} from './html-report.mjs';
 import {redact} from './safety.mjs';
 import {ensureChrome,ENDPOINT} from './chrome.mjs';
 import {containerDir,loadDispositions,applyDispositions} from './dispositions.mjs';
-import {signIn,signInViaService,tagManager,parseGtmUrl} from './google.mjs';
+import {signIn,signInViaService,tagManager,parseGtmUrl,findContainer,prepareWorkspace,containerIdsIn,workspaceUrl} from './google.mjs';
 
 // The hosted sign-in service used when no client is configured. GTM_SIGNIN_URL overrides it.
 export const SIGNIN_URL='https://gtm-preview.organizedai.vip';
@@ -130,13 +132,21 @@ async function pickWorkspace(gtm,rl,gtmUrl){
  return {accountId,containerId,workspaceId,publicId:container.publicId,name:container.name};
 }
 
-// CLI: npm run preview -- [--gtm-url <address>] [--site <url>] [--journey <file>] [--canary <value>] [--no-browse] [--out <dir>]
+// GTM-… ids in the page's HTML, read with a plain request (no browser, no tags run).
+async function pageContainerIds(site){
+ try{const res=await fetch(site,{headers:{'user-agent':'Mozilla/5.0 (GTM Preview)'},signal:AbortSignal.timeout(15000)});return containerIdsIn(await res.text());}
+ catch{return [];}
+}
+
+// CLI: npm run preview -- --site <url> [--container GTM-…] [--gtm-url <address>] [--journey <file>] [--canary <value>] [--no-browse] [--out <dir>]
+// With --site and no --gtm-url, the workspace and canary tag are prepared for you.
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
  const args=process.argv.slice(2);const option=name=>{const i=args.indexOf(name);return i<0?undefined:args[i+1];};
  const rl=process.stdin.isTTY?createInterface({input:process.stdin,output:process.stdout}):null;
  const secrets=[];let browser,page;
  try{
-  let target,tokens;const env=process.env;
+  let target,tokens,canary=option('--canary')??process.env.CANARY??undefined;const env=process.env;
+  let site=option('--site');
   if(env.GTM_AUTH&&env.GTM_PREVIEW&&env.GTM_PUBLIC_ID){
    // Preview tokens you already have (for example from a Tag Manager MCP): no Google sign-in.
    target={publicId:env.GTM_PUBLIC_ID,name:env.GTM_PUBLIC_ID};tokens={auth:env.GTM_AUTH,preview:env.GTM_PREVIEW,workspaceId:env.GTM_WORKSPACE_ID??null};
@@ -147,16 +157,24 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
    const {accessToken}=env.GTM_OAUTH_CLIENT_ID||!service?await signIn({clientId:env.GTM_OAUTH_CLIENT_ID,clientSecret:env.GTM_OAUTH_CLIENT_SECRET}):await signInViaService({service});
    secrets.push(accessToken);console.log('Signed in to Google.');
    const gtm=tagManager(accessToken);
-   target=await pickWorkspace(gtm,rl,option('--gtm-url'));
+   if(site&&!option('--gtm-url')){
+    if(!/^https?:\/\//.test(site))throw Error('A page address starting with https:// is needed (--site).');
+    // Automatic setup: the container the page loads, then the "Workshop preview" workspace with its canary tag.
+    const found=await findContainer(gtm,{pageIds:await pageContainerIds(site),publicId:option('--container')});
+    console.log(`Container: ${found.name} (${found.publicId}).`);
+    canary??='canary-1';
+    const {workspaceId}=await prepareWorkspace(gtm,{...found,canary});
+    target={...found,workspaceId};
+    console.log(`Workspace: ${workspaceUrl(target)}`);
+   }else target=await pickWorkspace(gtm,rl,option('--gtm-url'));
    console.log(`Building the preview of ${target.name} (${target.publicId}), workspace ${target.workspaceId}…`);
    tokens=await gtm.previewTokens(target);
    if(tokens.syncError)console.log('Note: Tag Manager reports the workspace is out of sync with the live version.');
   }
   secrets.push(tokens.auth);
-  const site=option('--site')??(rl?(await rl.question(`Which page should open? (a page where ${target.publicId} is installed): `)).trim():undefined);
+  site??=rl?(await rl.question(`Which page should open? (a page where ${target.publicId} is installed): `)).trim():undefined;
   if(!site||!/^https?:\/\//.test(site))throw Error('A page address starting with https:// is needed (--site).');
   const journeyFile=option('--journey');const journey=journeyFile?JSON.parse(await readFile(journeyFile)):undefined;
-  const canary=option('--canary')??process.env.CANARY??undefined;
   const browse=!args.includes('--no-browse')&&!journey&&rl;
   await ensureChrome();
   browser=await chromium.connectOverCDP(ENDPOINT);

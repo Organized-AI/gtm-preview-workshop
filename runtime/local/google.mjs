@@ -13,6 +13,7 @@ import {spawn} from 'node:child_process';
 export const SCOPES=[
  'https://www.googleapis.com/auth/tagmanager.readonly',                // accounts, containers, workspaces, environments
  'https://www.googleapis.com/auth/tagmanager.edit.containerversions',  // workspaces.quick_preview
+ 'https://www.googleapis.com/auth/tagmanager.edit.containers',         // make the "Workshop preview" workspace and its canary tag
 ];
 const AUTH_URL='https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL='https://oauth2.googleapis.com/token';
@@ -72,7 +73,7 @@ export async function signIn({clientId,clientSecret,open=openInBrowser,fetch=glo
    throw Error(`Google did not complete the sign-in (${String(body.error||res.status).slice(0,60)}).`);
   }
   const granted=String(body.scope||'').split(/\s+/);
-  if(!SCOPES.every(scope=>granted.includes(scope)))throw Error('Both Tag Manager permissions are needed. Run again and leave both ticked on the consent screen.');
+  if(!SCOPES.every(scope=>granted.includes(scope)))throw Error('All the Tag Manager permissions are needed. Run again and leave them all ticked on the consent screen.');
   return {accessToken:body.access_token,expiresIn:body.expires_in??3600};
  }finally{server.close();server.closeAllConnections?.();}
 }
@@ -120,10 +121,11 @@ function explain(status,body){
 }
 
 // The Tag Manager calls the preview command makes, as the signed-in person.
-export function tagManager(accessToken,{fetch=globalThis.fetch}={}){
+export function tagManager(accessToken,{fetch=globalThis.fetch,retryWaits=[10000,30000]}={}){
  const id=value=>{if(!/^\d+$/.test(String(value)))throw Error(`Not a Tag Manager id: ${String(value).slice(0,40)}`);return value;};
- async function call(path,init={}){
+ async function call(path,init={},attempt=0){
   const res=await fetch(API+path,{...init,headers:{authorization:`Bearer ${accessToken}`,...init.headers}});
+  if(res.status===429&&attempt<retryWaits.length){await new Promise(r=>setTimeout(r,retryWaits[attempt]));return call(path,init,attempt+1);}
   let body={};try{body=await res.json();}catch{}
   if(!res.ok)throw new GtmApiError(res.status,explain(res.status,body));
   return body;
@@ -138,7 +140,13 @@ export function tagManager(accessToken,{fetch=globalThis.fetch}={}){
   accounts:()=>all('/accounts','account'),
   containers:async accountId=>all(`/accounts/${id(accountId)}/containers`,'container'),
   container:async(accountId,containerId)=>call(container(accountId,containerId)),
+  // One call from a GTM-… id to the container, without listing every account.
+  lookup:async publicId=>call(`/accounts/containers:lookup?tagId=${encodeURIComponent(publicId)}`),
   workspaces:async(accountId,containerId)=>all(`${container(accountId,containerId)}/workspaces`,'workspace'),
+  createWorkspace:async(accountId,containerId,body)=>call(`${container(accountId,containerId)}/workspaces`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),
+  tags:async(accountId,containerId,workspaceId)=>all(`${container(accountId,containerId)}/workspaces/${id(workspaceId)}/tags`,'tag'),
+  createTag:async(accountId,containerId,workspaceId,body)=>call(`${container(accountId,containerId)}/workspaces/${id(workspaceId)}/tags`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),
+  updateTag:async(accountId,containerId,workspaceId,tagId,body)=>call(`${container(accountId,containerId)}/workspaces/${id(workspaceId)}/tags/${id(tagId)}`,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),
   // Build the workspace's preview, then read the environment that serves it. The
   // authorization code is a credential: callers keep it in memory only.
   async previewTokens({accountId,containerId,workspaceId}){
@@ -154,4 +162,68 @@ export function tagManager(accessToken,{fetch=globalThis.fetch}={}){
    return {auth:String(env.authorizationCode),preview:`env-${env.environmentId}`,workspaceId:String(workspaceId),syncError:Boolean(quick.syncStatus?.syncError)};
   },
  };
+}
+
+// ---- Automatic setup: the container from the page, and a workspace with a canary tag ----
+
+export const WORKSPACE_NAME='Workshop preview';
+export const CANARY_TAG='ZZ - Preview Canary';
+const ALL_PAGES='2147479553';   // Tag Manager's built-in All Pages trigger
+export const safeCanary=value=>{if(!/^[\w-]{1,40}$/.test(String(value)))throw Error('The canary value may use only letters, numbers, - and _.');return String(value);};
+export const canaryHtml=value=>`<script>\n  window.__gtmPreviewCanary = '${safeCanary(value)}';\n  window.dataLayer = window.dataLayer || [];\n  window.dataLayer.push({ event: 'gtm_preview_canary', canary: '${safeCanary(value)}' });\n</script>`;
+export const workspaceUrl=({accountId,containerId,workspaceId})=>`https://tagmanager.google.com/#/container/accounts/${accountId}/containers/${containerId}/workspaces/${workspaceId}`;
+
+// GTM-… ids written in a page's HTML. Pages that load Tag Manager through a custom
+// loader may not show one; the caller then falls back to the person's containers.
+export const containerIdsIn=html=>[...new Set(String(html).match(/\bGTM-[A-Z0-9]{4,12}\b/g)||[])];
+
+// The web container to preview: the one the page loads that this Google account can see,
+// or `publicId` when the person names it.
+export async function findContainer(gtm,{pageIds=[],publicId}={}){
+ const web=c=>(c.usageContext||['web']).includes('web');
+ const shape=c=>({accountId:String(c.accountId),containerId:String(c.containerId),publicId:c.publicId,name:c.name});
+ const look=async id=>{try{const c=await gtm.lookup(id);return c&&web(c)?shape(c):null;}catch(error){if([403,404].includes(error.status))return null;throw error;}};
+ if(publicId){
+  const hit=await look(publicId);
+  if(!hit)throw Error(`Your Google account cannot see ${publicId}. Sign in with the account you use for Tag Manager, or ask the container's admin for Edit access.`);
+  return hit;
+ }
+ if(pageIds.length){
+  const loaded=(await Promise.all(pageIds.map(look))).filter(Boolean);
+  if(loaded.length===1)return loaded[0];
+  if(loaded.length>1)throw Error(`The page loads several of your containers: ${loaded.map(c=>`${c.publicId} (${c.name})`).join(', ')}. Run again with --container and the one you want.`);
+  throw Error(`The page loads ${pageIds.join(', ')}, which your Google account cannot see. Sign in with the account you use for Tag Manager, or ask the container's admin for Edit access.`);
+ }
+ // The page hides its container (a custom loader): fall back to the person's own list.
+ const mine=[];
+ for(const account of await gtm.accounts())
+  for(const c of await gtm.containers(account.accountId))
+   if((c.usageContext||['web']).includes('web'))mine.push({accountId:String(c.accountId??account.accountId),containerId:String(c.containerId),publicId:c.publicId,name:c.name});
+ const list=items=>items.slice(0,10).map(c=>`${c.publicId} (${c.name})`).join(', ');
+ if(mine.length===1)return mine[0];
+ if(!mine.length)throw Error('This Google account has no web containers in Tag Manager. Sign in with the account you use for Tag Manager.');
+ throw Error(`The page does not show which container it loads. Run again with --container and one of yours: ${list(mine)}.`);
+}
+
+// Find or make the "Workshop preview" workspace, and make sure it holds the canary tag.
+// It touches nothing else in the container, and never submits or publishes.
+export async function prepareWorkspace(gtm,{accountId,containerId,canary,print=console.log}){
+ const value=safeCanary(canary);
+ let workspace=(await gtm.workspaces(accountId,containerId)).find(w=>w.name===WORKSPACE_NAME);
+ if(workspace)print(`Using the workspace "${WORKSPACE_NAME}".`);
+ else{
+  try{workspace=await gtm.createWorkspace(accountId,containerId,{name:WORKSPACE_NAME,description:'Made by GTM Preview for preview runs. Nothing in it is published. Safe to delete.'});}
+  catch(error){
+   if(error.status===400||error.status===409)throw Error(`Tag Manager would not add a workspace (a free container has room for three). Delete one you no longer need, or run again with --gtm-url and the address of one of yours. Tag Manager said: ${error.message}`);
+   throw error;
+  }
+  print(`Made the workspace "${WORKSPACE_NAME}".`);
+ }
+ const workspaceId=String(workspace.workspaceId);
+ const body={name:CANARY_TAG,type:'html',notes:'Proves a preview run loaded this unpublished workspace. Made by GTM Preview.',
+  parameter:[{type:'template',key:'html',value:canaryHtml(value)},{type:'boolean',key:'supportDocumentWrite',value:'false'}],firingTriggerId:[ALL_PAGES]};
+ const existing=(await gtm.tags(accountId,containerId,workspaceId)).find(t=>t.name===CANARY_TAG);
+ if(!existing){await gtm.createTag(accountId,containerId,workspaceId,body);print(`Added the tag "${CANARY_TAG}" to it.`);}
+ else if(!JSON.stringify(existing.parameter||[]).includes(value)){await gtm.updateTag(accountId,containerId,workspaceId,existing.tagId,body);print(`Updated the tag "${CANARY_TAG}" in it.`);}
+ return {workspaceId};
 }

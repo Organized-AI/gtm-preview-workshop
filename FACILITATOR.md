@@ -11,8 +11,10 @@ sign in (at most 100).
 2. **Google Auth Platform** (formerly "OAuth consent screen"):
    - **Branding**: app name (for example "GTM Preview Workshop") and a support email.
    - **Audience**: **External**, publishing status **Testing**.
-   - **Data access**: `https://www.googleapis.com/auth/tagmanager.readonly` and
-     `https://www.googleapis.com/auth/tagmanager.edit.containerversions`.
+   - **Data access**: `https://www.googleapis.com/auth/tagmanager.readonly`,
+     `https://www.googleapis.com/auth/tagmanager.edit.containerversions` and
+     `https://www.googleapis.com/auth/tagmanager.edit.containers` (the last one lets the
+     tool make its `Workshop preview` workspace and canary tag).
 3. **Clients → Create client → Desktop app.** Keep the Client ID and Client secret for
    participants. Do not commit them to this repository.
 4. Collect each participant's Google sign-in email and add them under **Audience → Test
