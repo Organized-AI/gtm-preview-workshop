@@ -1,6 +1,6 @@
 {
   "name": "gtm-workshop",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Run Google Tag Manager preview mode from Claude Code: set up, try the test site, preview your own draft, and read the report. Never publishes.",
   "author": { "name": "Organized AI" },
   "homepage": "https://github.com/Organized-AI/gtm-preview-workshop",

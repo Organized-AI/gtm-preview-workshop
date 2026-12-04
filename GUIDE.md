@@ -56,14 +56,15 @@ npm run demo
 `npm run chrome` opens the tool's own Chrome window (it may appear behind other windows).
 Leave it open for the rest of the workshop.
 
-The demo should end with:
+The demo audits a built-in test site in the background: nothing appears in the Chrome
+window, which is used only when you preview your own site. The demo should end with:
 
 ```
-FAIL: 8 findings; reports/demo/report.md
+FAIL: 8 findings; reports/demo/report.html
 ```
 
 That is the expected result: the test site has eight problems built in. Open
-`reports/demo/report.md` to see them. [Part 6](#6-read-the-report) explains each kind.
+`reports/demo/report.html` in a browser to see them. [Part 6](#6-read-the-report) explains each kind.
 
 ## 3. Google sign-in
 
@@ -192,8 +193,8 @@ your analytics must stay clean, browse lightly or use a test property.
 
 ## 6. Read the report
 
-Open the report the terminal named, under `reports/`: `report.html` in a browser, or
-`report.md` in a text editor. They hold the same run. The top part describes the
+Open the report the terminal named, under `reports/`: `report.html`, in a browser.
+`report.md` beside it holds the same run as text. The top part describes the
 preview itself; below it is one row per finding. When you browse by hand, steps are named
 `page-1`, `page-2` and so on, in the order you visited pages; with a journey, they are
 the journey's action ids.

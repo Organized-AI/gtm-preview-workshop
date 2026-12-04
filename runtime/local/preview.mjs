@@ -172,7 +172,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
   if(files.some(([,text])=>secrets.some(s=>text.includes(s))))throw Error('A credential reached the report; nothing was written.');
   await mkdir(out,{recursive:true});for(const [name,text]of files)await writeFile(`${out}/${name}`,text);
   const verdict=previewVerdict(run.status);
-  console.log(`\n${verdict.text}\n${result.status}: ${result.findings.length} findings${result.summary.disposed?` (${result.summary.disposed} marked, ${result.summary.open} open)`:''}. Report: ${out}/report.md (also report.html)`);
+  console.log(`\n${verdict.text}\n${result.status}: ${result.findings.length} findings${result.summary.disposed?` (${result.summary.disposed} marked, ${result.summary.open} open)`:''}. Report: ${out}/report.html (text version: report.md)`);
   process.exitCode=!verdict.ok?2:result.status==='FAIL'?1:0;
  }catch(error){
   console.error(`\n${redact(String(error.message),secrets).slice(0,600)}`);process.exitCode=2;

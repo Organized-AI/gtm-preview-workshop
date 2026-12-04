@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {chromium} from 'playwright-core';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {backgroundChrome} from '../runtime/local/chrome.mjs';
 import {createServer} from 'node:http';
 import {runPreview,previewVerdict,isContainerScript,buildHasCanary} from '../runtime/local/preview.mjs';
 import {check} from '../runtime/local/checks.mjs';
@@ -20,7 +20,7 @@ async function site(context){
 }
 
 test('preview mode: the draft loads with the tokens, each page is a step, and no token is recorded',async()=>{
- const browser=await chromium.connectOverCDP('http://127.0.0.1:9222');const context=browser.contexts()[0];const fake=await site(context);let page;
+ const browser=await backgroundChrome();const context=await browser.newContext();const fake=await site(context);let page;
  try{
   const run=await runPreview({context,site:'https://shop.test/',publicId:'GTM-ABC123',tokens:TOKENS,canary:'canary-1',settleMs:300,waitForUser:async p=>{await p.click('#about');await p.waitForURL('**/about');await p.waitForTimeout(300);}});
   page=run.page;
@@ -35,7 +35,7 @@ test('preview mode: the draft loads with the tokens, each page is a step, and no
 });
 
 test('preview mode: a container that is not on the page is reported, and the live build gets no tokens',async()=>{
- const browser=await chromium.connectOverCDP('http://127.0.0.1:9222');const context=browser.contexts()[0];const fake=await site(context);let page;
+ const browser=await backgroundChrome();const context=await browser.newContext();const fake=await site(context);let page;
  try{
   const run=await runPreview({context,site:'https://shop.test/',publicId:'GTM-NOTHERE',tokens:TOKENS,canary:'canary-1',settleMs:300});page=run.page;
   assert.equal(run.status.gtmJs.rewritten,0);assert.equal(run.status.canary,'not seen');assert(!fake.seen.includes('auth-code-secret'));
@@ -44,7 +44,7 @@ test('preview mode: a container that is not on the page is reported, and the liv
 });
 
 test('a canary the page will not run still proves the draft was served',async()=>{
- const browser=await chromium.connectOverCDP('http://127.0.0.1:9222');const context=browser.contexts()[0];let page;
+ const browser=await backgroundChrome();const context=await browser.newContext();let page;
  // The draft carries the canary as text it would inject, as Tag Manager does for a Custom HTML tag; nothing runs it.
  const blocked=draft=>`window.google_tag_manager={'GTM-ABC123':{}};${draft?'var html="<script>window.__gtmPreviewCanary=\\"canary-1\\";</script>";':''}`;
  const handlers=[
@@ -61,7 +61,7 @@ test('a canary the page will not run still proves the draft was served',async()=
 });
 
 test('preview mode with a journey: the safe-click guard and the preview rewrite both apply',async()=>{
- const browser=await chromium.connectOverCDP('http://127.0.0.1:9222');const context=browser.contexts()[0];const fake=await site(context);let page;
+ const browser=await backgroundChrome();const context=await browser.newContext();const fake=await site(context);let page;
  try{
   const journey={pageBudget:3,actions:[{id:'about',type:'click',selector:'#about'}]};
   const run=await runPreview({context,site:'https://shop.test/',publicId:'GTM-ABC123',tokens:TOKENS,journey,settleMs:300});page=run.page;
@@ -83,7 +83,7 @@ test('preview mode through a custom loader: the container is recognised by its c
   res.writeHead(404).end();
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin=`http://127.0.0.1:${server.address().port}`;
- const browser=await chromium.connectOverCDP('http://127.0.0.1:9222');const context=browser.contexts()[0];let page;
+ const browser=await backgroundChrome();const context=await browser.newContext();let page;
  try{
   const run=await runPreview({context,site:origin+'/',publicId:'GTM-ABC123',tokens:TOKENS,canary:'canary-1',settleMs:300,gtmOrigin:origin});page=run.page;
   assert.deepEqual(run.status.gtmJs,{rewritten:1,status:200,via:'custom loader'});assert.equal(run.status.canary,'seen');

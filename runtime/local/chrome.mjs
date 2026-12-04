@@ -6,6 +6,7 @@ import {existsSync} from 'node:fs';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {createServer} from 'node:net';
 import {PROFILE,assertDedicatedChrome} from './safety.mjs';
 
 export const ENDPOINT='http://127.0.0.1:9222';
@@ -39,6 +40,18 @@ export async function ensureChrome(){
   await new Promise(resolve=>setTimeout(resolve,250));
  }
  throw Error('The dedicated Chrome did not start. Close any Chrome window that uses the profile ~/.gtm-preview-chrome and run again.');
+}
+
+// A headless Chrome with a throwaway profile, for everything that is not GTM Preview itself:
+// the built-in fixture, the tests and the report checks. It has no window, so the dedicated
+// Chrome window only ever shows a real Preview run. `browser.endpoint` is its own debugging
+// address (a free loopback port, never 9222). Closing the browser ends the process.
+export async function backgroundChrome(){
+ const {chromium}=await import('playwright-core');
+ const port=await new Promise((resolve,reject)=>{const s=createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const {port}=s.address();s.close(()=>resolve(port));});});
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--remote-debugging-address=127.0.0.1',`--remote-debugging-port=${port}`]});
+ browser.endpoint=`http://127.0.0.1:${port}`;
+ return browser;
 }
 
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){

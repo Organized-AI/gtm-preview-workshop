@@ -6,8 +6,8 @@ argument-hint: "[report folder]"
 Explain a report. Use the folder in the arguments if one is given ($ARGUMENTS);
 otherwise use the most recently changed folder under `reports/`.
 
-1. Read `report.md` and `result.json` in that folder, and give the path of `report.html`
-   there, which shows the same report in a browser.
+1. Give the path of `report.html` in that folder first: it is the report to open in a
+   browser. Read `report.md` and `result.json` beside it for your summary.
 2. Start with one line: the status, the number of findings, and whether the canary tag
    was seen (for a preview report).
 3. For each finding give the step, what was expected, what was seen, and the most likely

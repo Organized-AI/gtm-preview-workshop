@@ -1,5 +1,6 @@
 // Preserve measurement fields only. Raw URLs, cookies, headers and user values never enter reports.
 import {vendorOf} from '../../mod/hooks/vendors.mjs';
+import {collectionShape,directGoogle} from './sgtm-target.mjs';
 const fields=new Set(['en','event','ev','event_name','value','currency','transaction_id','items','item_id','tid','send_to','label','cat','type','analytics_storage','ad_storage']);
 // Requests the shared table does not recognise but this runtime always has.
 // Unifying these with mod/hooks/vendors.mjs would change which hits the Kernel
@@ -18,6 +19,7 @@ function onTaggingServer(u,server){
  const prefix=s.pathname.replace(/\/+$/,'');
  return u.origin===s.origin&&(prefix===''||u.pathname===prefix||u.pathname.startsWith(prefix+'/'));
 }
+const withPrefix=(origin,prefix)=>{if(!origin||!prefix)return undefined;try{return new URL(origin).origin+'/'+String(prefix).replace(/^\/+/,'');}catch{return undefined;}};
 export function decodeHit(raw) {
  let u;try{u=new URL(raw.url);}catch{return [];}
  const path=u.pathname,host=u.hostname;
@@ -25,7 +27,10 @@ export function decodeHit(raw) {
  // the table shared with the Kernel ladder, then local rules that table lacks.
  let vendor;
  if(host==='127.0.0.1'&&path.startsWith('/collect/'))vendor=path.split('/')[2];
- else if(onTaggingServer(u,raw.serverOrigin))vendor='sgtm';
+ // A first-party collection route (…/g/collect or …/events carrying an event) is a tagging server even when
+ // none is configured; Google's own collect hosts stay vendor destinations. A configured server always counts.
+ else if(collectionShape(raw)&&!directGoogle(raw.url))vendor='sgtm';
+ else if(onTaggingServer(u,raw.serverOrigin)||onTaggingServer(u,withPrefix(raw.serverOrigin,raw.serverPathPrefix)))vendor='sgtm';
  else vendor=vendorOf(u.href)?.id??localOnly(host,path);
  if(!['ga4','ads','floodlight','meta','tiktok','sgtm'].includes(vendor))return [];
  const body=raw.postData||'';

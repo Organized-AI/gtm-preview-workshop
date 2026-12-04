@@ -38,5 +38,5 @@ them that tags in preview send real data.
 
 ## After a run
 
-Read the `report.md` the command names (a `report.html` beside it shows the same run in a browser) and explain each finding in one sentence, using
+The command names `report.html`: give the person that path to open in a browser. Read `report.md` beside it (the same run as text) and explain each finding in one sentence, using
 the table in part 6 of `GUIDE.md`. On a real site a finding is a lead to confirm by hand.

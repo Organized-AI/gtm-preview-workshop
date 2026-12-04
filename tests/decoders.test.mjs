@@ -4,8 +4,8 @@ test('GA4 batch POST, safe fields and errors',()=>{const hits=decodeHit({url:'ht
 test('vendor endpoints',()=>{for(const [url,vendor] of [['https://www.facebook.com/tr/?ev=Purchase','meta'],['https://analytics.tiktok.com/api/v2/pixel','tiktok'],['https://ad.doubleclick.net/activity;cat=sale;type=shop','floodlight'],['https://www.googleadservices.com/pagead/conversion/123?label=buy','ads']])assert.equal(decodeHit({url})[0].vendor,vendor);});
 test('configured server origin and unrelated requests',()=>{assert.equal(decodeHit({url:'https://tags.example/g/collect?en=purchase',serverOrigin:'https://tags.example'})[0].vendor,'sgtm');assert.deepEqual(decodeHit({url:'https://example.com/'}),[]);});
 test('data layer drops arbitrary personal fields',()=>assert.deepEqual(safeEvent({event:'view',email:'secret'}),{event:'view'}));
-test('shared vendor table: first-party GA4, Ads enhanced collect, Meta without trailing slash; tagging server still wins',()=>{
- for(const [url,vendor] of [['https://shop.example/g/collect?en=purchase','ga4'],['https://www.google.com/ccm/collect?en=x','ads'],['https://www.facebook.com/tr?ev=Purchase','meta'],['https://1234.fls.doubleclick.net/activityi;cat=sale','floodlight']])assert.equal(decodeHit({url})[0].vendor,vendor);
+test('shared vendor table: first-party collect is a tagging server, Ads enhanced collect, Meta without trailing slash; tagging server still wins',()=>{
+ for(const [url,vendor] of [['https://shop.example/g/collect?en=purchase','sgtm'],['https://www.google.com/ccm/collect?en=x','ads'],['https://www.facebook.com/tr?ev=Purchase','meta'],['https://1234.fls.doubleclick.net/activityi;cat=sale','floodlight']])assert.equal(decodeHit({url})[0].vendor,vendor);
  assert.equal(decodeHit({url:'https://tags.example/g/collect?en=purchase',serverOrigin:'https://tags.example'})[0].vendor,'sgtm');
 });
 test('a tagging server on the site\'s own domain is matched by path, not by the whole origin',()=>{

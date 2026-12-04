@@ -1,0 +1,60 @@
+{
+  "synthetic": true,
+  "requests": [
+    {
+      "synthetic": true,
+      "id": "synthetic-request",
+      "incoming": {
+        "id": "synthetic-request",
+        "time": 1000,
+        "path": "/g/collect",
+        "event": "purchase",
+        "clientId": "fixture",
+        "page": "fixture",
+        "eventId": null
+      },
+      "client": "GA4",
+      "eventData": {
+        "event_name": "purchase",
+        "client_id": "fixture",
+        "page_location": "fixture",
+        "event_id": null,
+        "value": 10,
+        "analytics_storage": "granted"
+      },
+      "tags": [
+        {
+          "name": "GA4 forward",
+          "fired": true,
+          "requiresConsent": "analytics_storage",
+          "outgoing": [
+            {
+              "id": "synthetic-outgoing",
+              "vendor": "ga4",
+              "method": "POST",
+              "path": "/vendor/ga4",
+              "event": "purchase",
+              "eventId": null,
+              "status": 200,
+              "body": {
+                "message": "accepted"
+              },
+              "requestData": {
+                "event_name": "purchase",
+                "client_id": "fixture",
+                "page_location": "fixture",
+                "event_id": null,
+                "value": 10,
+                "analytics_storage": "granted"
+              }
+            }
+          ]
+        }
+      ],
+      "console": [],
+      "preview": true,
+      "fpid": true,
+      "status": 204
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import {serverMarkdown} from './sgtm-report.mjs';
 // Every check is one entry: its finding kind, how it tests a step, and which
 // evidence fields identify "the same finding" across runs (used for dispositions).
 // `run` receives one step's slice of the observations and returns one evidence
@@ -5,7 +6,7 @@
 // HTTP status and message text may change between runs without it being new.
 // Requests a vendor sends more than once per page on purpose. GA4 sends
 // user_engagement whenever the tab is hidden or closed, so switching windows repeats it.
-const repeatsByDesign=h=>h.vendor==='ga4'&&h.event==='user_engagement';
+const repeatsByDesign=h=>(h.vendor==='ga4'||h.vendor==='sgtm')&&h.event==='user_engagement';   // sgtm: the same GA4 hit sent first-party
 
 export const CHECKS=[
  {kind:'expected_event_missing',
@@ -81,7 +82,7 @@ export function markdown(result){
  const keyed=result.findings.some(f=>f.key);const cell=v=>String(v??'').replaceAll('|','\\|');
  const head=keyed?'| Key | Step | Finding | Disposition | Evidence |\n|---|---|---|---|---|\n':'| Step | Finding | Evidence |\n|---|---|---|\n';
  const row=f=>keyed?`| ${f.key} | ${f.step} | ${f.kind} | ${f.disposition||'open'} | ${cell(JSON.stringify(f.evidence))} |`:`| ${f.step} | ${f.kind} | ${cell(JSON.stringify(f.evidence))} |`;
- return `# Local GTM audit\n\nStatus: ${result.status}\n\n${head}`+result.findings.map(row).join('\n')+'\n';
+ return `# Local GTM audit\n\nStatus: ${result.status}\n\n${head}`+result.findings.map(row).join('\n')+'\n'+serverMarkdown(result);
 }
 
 // Totals across streamed LLM responses; omitted entirely when none were seen.

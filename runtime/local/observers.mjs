@@ -1,3 +1,4 @@
+import {scriptContainers} from './custom-loader.mjs';
 import {decodeHit,safeEvent} from './decoders.mjs';import {decodeLLM} from './llm-sse.mjs';
 // Where a request came from: 'main', 'iframe' or 'service_worker'. Playwright's
 // request.frame() throws for service-worker requests, which have no frame.
@@ -7,8 +8,8 @@ export function frameOf(request){
  if(worker)return /^chrome-extension:/.test(worker.url())?null:'service_worker';
  try{return request.frame().parentFrame()?'iframe':'main';}catch{return 'service_worker';}
 }
-export async function observe(context,{serverOrigin}={}){
- const observations={version:1,events:[],hits:[],llm:[],console:[],messages:[],steps:[],navigation:[],consent:{analytics_storage:'denied',ad_storage:'denied'}};
+export async function observe(context,{serverOrigin,serverPathPrefix}={}){
+ const observations={version:1,events:[],hits:[],llm:[],console:[],messages:[],steps:[],navigation:[],loaderScripts:[],consent:{analytics_storage:'denied',ad_storage:'denied'}};
  let step='initial';const pending=new Set();const seen=new WeakSet();
  await context.exposeBinding('__gtmExploreStep',(_source,id)=>{step=String(id);observations.steps.push({id:step,type:'click',source:'exploration',completed:true});});
  await context.exposeBinding('__gtmObserve',({frame},kind,value)=>{
@@ -29,12 +30,12 @@ export async function observe(context,{serverOrigin}={}){
  // A failed handler is kept and rethrown by flush(), so it fails the run that caused it
  // instead of surfacing later as an unhandled rejection.
  const failures=[];function track(promise){const settled=promise.catch(error=>{failures.push(error);}).finally(()=>pending.delete(settled));pending.add(settled);}
- context.on('response',response=>{const req=response.request(),action=req.__gtmStep||step;const frame=frameOf(req);if(!frame)return;track((async()=>{observations.hits.push(...decodeHit({url:req.url(),postData:req.postData(),status:response.status(),step:action,serverOrigin,frame}));
+ context.on('response',response=>{if(response.request().resourceType()==='script')track((async()=>{try{const containers=scriptContainers(await response.text());if(containers.length)observations.loaderScripts.push({containers,source:'script-response'});}catch{}})());const req=response.request(),action=req.__gtmStep||step;const frame=frameOf(req);if(!frame)return;track((async()=>{observations.hits.push(...decodeHit({url:req.url(),postData:req.postData(),status:response.status(),step:action,serverOrigin,serverPathPrefix,frame}));
   // Streamed LLM responses: the body is read once the stream closes, then reduced to counts.
   const contentType=response.headers()['content-type'];if(/text\/event-stream/i.test(contentType||'')){let body='';try{body=await response.text();}catch{}const llm=decodeLLM({url:req.url(),postData:req.postData(),contentType,body,status:response.status(),step:action,frame});if(llm)observations.llm.push(llm);}
  })());});
  context.on('request',request=>{request.__gtmStep=step;});
- context.on('requestfailed',request=>{observations.hits.push(...decodeHit({url:request.url(),postData:request.postData(),failed:true,step:request.__gtmStep||step,serverOrigin}));});
+ context.on('requestfailed',request=>{observations.hits.push(...decodeHit({url:request.url(),postData:request.postData(),failed:true,step:request.__gtmStep||step,serverOrigin,serverPathPrefix}));});
  const attach=page=>{if(seen.has(page))return;seen.add(page);page.on('console',message=>{if(message.type()==='error')observations.console.push({step,type:'error',message:message.text().replace(/https?:\/\/\S+/g,'[url]').slice(0,200)});});page.on('pageerror',()=>observations.console.push({step,type:'error',message:'Uncaught page error'}));};
  context.on('page',attach);context.pages().forEach(attach);
  return {observations,setStep(id){step=id;},async flush(){await Promise.all([...pending]);if(failures.length)throw failures.shift();}};
