@@ -9,7 +9,9 @@
 import {chromium} from 'playwright-core';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createInterface} from 'node:readline/promises';
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import {existsSync} from 'node:fs';
+import {spawn} from 'node:child_process';
 import {observe} from './observers.mjs';
 import {runJourney} from './journeys.mjs';
 import {check,markdown} from './checks.mjs';
@@ -138,6 +140,51 @@ async function pageContainerIds(site){
  catch{return [];}
 }
 
+const FULL=fileURLToPath(new URL('../../scripts/preview.mjs',import.meta.url));
+
+// Plain-words line for each JSON line the full pipeline prints. Returns null to stay quiet.
+export function describeStage(o,{canaryTag='ZZ - Preview Canary'}={}){
+ if(o.stage==='check'&&o.name==='Web container'&&o.status==='PASS'){
+  // The "Workshop preview" workspace starts from the published version. Little in it usually means
+  // the person's work sits unpublished in another workspace.
+  const tags=Number(/draft compiles: (\d+) tags/.exec(o.detail)?.[1]);
+  if(tags<=1)return `OK   ${o.name}: ${o.detail}\nNOTE This workspace holds ${tags?'only the canary tag':'no tags'}: it starts from your published version. If your tags are in another workspace that is not published yet, run again with --gtm-url and that workspace's address from the browser's address bar.`;
+ }
+ if(o.stage==='check')return `${o.status==='PASS'?'OK  ':o.status==='SKIP'?'SKIP':o.status==='WARN'?'NOTE':'FAIL'} ${o.name}: ${o.detail}`;
+ if(o.stage==='connected')return `Preview mode is open: web container ${o.web}${o.server?`, server container ${o.server}${o.serverSawPageView?' (it received the page view)':''}`:''}.`;
+ if(o.stage==='plan')return `Visiting the page, scrolling, then following ${o.links.length} links.`;
+ if(o.stage==='step'){
+  const canary=o.n===1&&o.webTagsFired?.includes(canaryTag)?'\nPreview mode confirmed: the canary tag from your unpublished workspace fired.':'';
+  return `Step ${o.n}: ${o.action}: ${o.webTagsFired?.length||0} web tags fired${o.serverTags?.length?`, ${o.serverTags.length} server tags`:''}.${canary}`;
+ }
+ if(o.stage==='verify'&&o.status==='started')return 'Checking every tag, trigger and variable with test events (they go to a placeholder Google Analytics ID, never your property)…';
+ if(o.stage==='verify'&&o.status&&o.status!=='started')return `Component check ${o.status}${o.note?`: ${o.note}`:''}.`;
+ if(o.stage==='error')return `Stopped: ${o.error}`;
+ return null;
+}
+
+// Runs scripts/preview.mjs with the sign-in already made here. The token goes through the
+// child's environment only; every line printed is checked for secrets first.
+async function fullPreview({site,target,accessToken,canary,out,allow,server,steps,secrets}){
+ console.log(`Opening ${site} with workspace ${target.workspaceId} of ${target.publicId} in preview mode. Tags fire for real; forms are never submitted.`);
+ const args=[FULL,site,`--web=${target.publicId}`,`--web-workspace=${target.workspaceId}`,...(out?[`--out=${out}`]:[]),...(allow?[`--allow-unflagged=${allow}`]:[]),...(server?[`--server=${server}`]:[]),...(steps?[`--steps=${steps}`]:[])];
+ const child=spawn(process.execPath,args,{stdio:['ignore','pipe','pipe'],env:{...process.env,GTM_PREVIEW_ACCESS_TOKEN:accessToken}});
+ let done=null,err='';
+ child.stderr.on('data',d=>err+=d);
+ for await(const line of createLineReader(child.stdout)){
+  let o;try{o=JSON.parse(line);}catch{if(line.trim())console.log(redact(line,secrets));continue;}
+  if(o.stage==='done')done=o;
+  const text=describeStage(o);if(text)console.log(redact(text,secrets));
+ }
+ const code=await new Promise(r=>child.on('close',r));
+ if(err.trim())console.error(redact(err.trim(),secrets).split('\n').slice(-6).join('\n'));
+ if(done?.finalReport)console.log(`\nRun ${done.status}. Report: ${done.finalReport} (text version: ${done.markdown})`);
+ else if(!done)console.error('\nThe run did not finish. The messages above say why; checks that failed are marked FAIL.');
+ return code??2;
+}
+const HANDED=Symbol('handed to the full pipeline');
+const createLineReader=stream=>createInterface({input:stream,crlfDelay:Infinity});
+
 // CLI: npm run preview -- --site <url> [--container GTM-…] [--gtm-url <address>] [--journey <file>] [--canary <value>] [--no-browse] [--out <dir>]
 // With --site and no --gtm-url, the workspace and canary tag are prepared for you.
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
@@ -167,6 +214,12 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
     target={...found,workspaceId};
     console.log(`Workspace: ${workspaceUrl(target)}`);
    }else target=await pickWorkspace(gtm,rl,option('--gtm-url'));
+   // The full report (every component, the server container, step screenshots) unless a journey
+   // file or --quick asks for the single-page run below.
+   if(site&&!option('--journey')&&!args.includes('--quick')&&existsSync(FULL)){
+    process.exitCode=await fullPreview({site,target,accessToken,canary,out:option('--out'),allow:option('--allow-unflagged'),server:option('--server'),steps:option('--steps'),secrets});
+    throw HANDED;
+   }
    console.log(`Building the preview of ${target.name} (${target.publicId}), workspace ${target.workspaceId}…`);
    tokens=await gtm.previewTokens(target);
    if(tokens.syncError)console.log('Note: Tag Manager reports the workspace is out of sync with the live version.');
@@ -193,7 +246,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
   console.log(`\n${verdict.text}\n${result.status}: ${result.findings.length} findings${result.summary.disposed?` (${result.summary.disposed} marked, ${result.summary.open} open)`:''}. Report: ${out}/report.html (text version: report.md)`);
   process.exitCode=!verdict.ok?2:result.status==='FAIL'?1:0;
  }catch(error){
-  console.error(`\n${redact(String(error.message),secrets).slice(0,600)}`);process.exitCode=2;
+  if(error!==HANDED)console.error(`\n${redact(String(error.message),secrets).slice(0,600)}`);process.exitCode=2;
  }finally{
   rl?.close();if(page)await page.close().catch(()=>{});if(browser)await browser.close().catch(()=>{});
  }

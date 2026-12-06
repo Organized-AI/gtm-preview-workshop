@@ -32,12 +32,20 @@ them clearly when they need to act.
    they use for Tag Manager, click Advanced then "Go to …" past "Google hasn't verified
    this app", and leave all the permissions ticked.
 
+   If the run is refused at the "Debug traffic" check, tell the person which vendors would
+   receive ordinary (not debug) hits and ask whether that is acceptable for this run. Only
+   if they say yes, run again adding `--allow-unflagged <names>` as the message gives them.
+
+   If a line starts with `NOTE This workspace holds only the canary tag`, tell the person
+   their published version has almost nothing in it, and ask for the address of the
+   workspace their tags are in (Tag Manager, open that workspace, copy the address bar).
+   Then run again with `--gtm-url "<address>"`.
+
    If the run says the page does not show its container, run it again with
    `--container GTM-…` using the id the person picks from the list it printed.
 
-   Run from here, the tool records the page it opens and then finishes. To check clicks
-   as well, write a journey file (part 7 of `GUIDE.md`) with them and add
-   `--journey <file>`.
+   The run opens the page, scrolls, follows a few safe links on the site, then checks
+   every tag, trigger and variable with test events. Expect it to take several minutes.
 5. **Explain the result.** Give the person the full path of `report.html` first: it is
    the report to open in a browser. Then read `report.md` next to it (the same run as
    text) and summarise in plain words: was the canary seen, how many findings, and one

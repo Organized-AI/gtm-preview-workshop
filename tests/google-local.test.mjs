@@ -131,3 +131,11 @@ test('automatic setup: makes the workspace and canary tag once, and touches noth
  const full=fakeGtm({containers:[]});full.createWorkspace=async()=>{const e=Error('limit');e.status=400;throw e;};
  await assert.rejects(prepareWorkspace(full,{accountId:'1',containerId:'2',canary:'canary-1',print:()=>{}}),/room for three/);
 });
+
+test('preview: a workspace holding only the canary is pointed out', async()=>{
+ const {describeStage}=await import('../runtime/local/preview.mjs');
+ const line=describeStage({stage:'check',name:'Web container',status:'PASS',detail:'GTM-X "A", draft compiles: 1 tags, 0 triggers'});
+ assert.match(line,/NOTE This workspace holds only the canary tag/);
+ assert.doesNotMatch(describeStage({stage:'check',name:'Web container',status:'PASS',detail:'draft compiles: 40 tags'}),/NOTE/);
+ assert.match(describeStage({stage:'step',n:1,action:'Page load',webTagsFired:['ZZ - Preview Canary']}),/Preview mode confirmed/);
+});

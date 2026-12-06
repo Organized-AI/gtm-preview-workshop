@@ -160,11 +160,23 @@ What happens:
    The page then says "Signed in"; close it and go back to the terminal.
 2. **The terminal names the container and workspace** it uses, with a link to the
    workspace in Tag Manager.
-3. **The tool's Chrome window opens your site in preview mode.** Browse it as a visitor
-   would: open a few pages, click a button that should be tracked.
-4. **Press Enter in the terminal** when you are done.
+3. **The tool checks before it sends anything:** the site, the web container's draft,
+   the server container (if your web container sends to one), and which vendors would
+   receive hits. If a vendor would receive ordinary hits rather than debug hits, the run
+   stops and names it; add `--allow-unflagged <name>` to accept that for one run.
+4. **The tool's Chrome window opens your site in preview mode**, with Tag Assistant and,
+   if you have one, the server container's preview. It loads the page, scrolls, and
+   follows up to six safe links on your site (never sign-in, cart, checkout or download
+   links; forms are never submitted), taking screenshots at each step.
+5. **It then checks every tag, trigger and variable** with test events. Google Analytics
+   test events go to a placeholder ID, never your property. This takes a few minutes.
 
-The terminal then prints one of these and where the report is:
+If a line starts with `NOTE This workspace holds only the canary tag`, your published
+version is nearly empty and your tags sit in a workspace you have not published. Run
+again with `--gtm-url` and that workspace's address (Part 7). Add `--quick` for the
+earlier single-page run you browse by hand.
+
+The terminal prints messages such as these, and where the report is:
 
 | Message | Meaning |
 |---|---|
@@ -180,10 +192,20 @@ your analytics must stay clean, browse lightly or use a test property.
 ## 6. Read the report
 
 Open the report the terminal named, under `reports/`: `report.html`, in a browser.
-`report.md` beside it holds the same run as text. The top part describes the
-preview itself; below it is one row per finding. When you browse by hand, steps are named
-`page-1`, `page-2` and so on, in the order you visited pages; with a journey, they are
-the journey's action ids.
+`report.md` beside it holds the same run as text. It has:
+
+- **Step by step:** each step's screenshots of your site, Tag Assistant and the server
+  preview, with the events and tags that fired.
+- **Component explorer:** every tag, trigger, variable and client in the draft, with what
+  happened to it: verified, failed, blocked by missing configuration, or not tested.
+- **Container audit:** proposed cleanups (duplicates, unused items). It only proposes;
+  nothing in your workspace is changed.
+- **Debug traffic:** which vendors received hits and whether they were marked as debug.
+- **What this run does not show:** the limits, so a run is never read as full sign-off.
+
+With `--quick` or a journey file you get the shorter single-page report, with one row per
+finding as below. Steps are then named `page-1`, `page-2` and so on, or by the journey's
+action ids.
 
 Not every kind can appear on your own site. Some depend on a journey file, and some on
 conventions only the demo site follows.
