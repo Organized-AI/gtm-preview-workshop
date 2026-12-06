@@ -16,6 +16,12 @@ them clearly when they need to act.
    Work inside that folder from now on. Node.js 22.9 or newer, Git and Google Chrome are
    needed: if one is missing, tell the person how to install it and wait. Run `npm ci`
    if `node_modules` is missing.
+
+   **Bring an existing copy up to date** before anything else: note the `version` in its
+   `package.json`, run `git pull --ff-only`, then `npm ci` if `package.json` or
+   `package-lock.json` changed. If the version changed, tell the person in one line
+   ("Updated the tool from 1.5.0 to 1.6.0"). If the pull fails (no network, or files
+   changed by hand), say so in plain words and carry on with the copy they have.
 2. **Get the page address**, from the arguments or by asking: a page on their site where
    their Tag Manager container is installed, starting with `https://`.
 3. **Tell them, once,** that the tool will make a workspace named `Workshop preview` with

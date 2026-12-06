@@ -17,6 +17,7 @@ run or explain the tool.
 | Task | Command |
 |---|---|
 | Install | `npm ci` (Node.js 22.9 or newer) |
+| Update | `git pull --ff-only`, then `npm ci` if `package.json` or `package-lock.json` changed |
 | Open the tool's Chrome | `npm run chrome` (leave it running) |
 | Warm-up on the test site | `npm run demo` (expect `FAIL: 8 findings`) |
 | Preview your own site | `npm run preview -- --site <page address>` (makes the `Workshop preview` workspace and canary tag) |
