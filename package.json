@@ -1,6 +1,6 @@
 {
   "name": "gtm-preview-workshop",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "private": true,
   "description": "Google Tag Manager preview mode with your own Google sign-in, and a report of what your tags sent",
   "type": "module",

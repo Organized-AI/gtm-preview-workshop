@@ -1,6 +1,7 @@
 export function validateJourney(config){
  if(!Array.isArray(config.actions)||config.actions.length>100)throw Error('Invalid action budget');
  if(!Number.isInteger(config.pageBudget)||config.pageBudget<1||config.pageBudget>20)throw Error('Invalid page budget');
+ if(config.settleAfterMs!==undefined&&(!Number.isInteger(config.settleAfterMs)||config.settleAfterMs<0||config.settleAfterMs>30000))throw Error('Invalid settleAfterMs (0–30000)');
  for(const a of config.actions)if(a.type!=='click'||!a.id||!a.selector||/submit|payment|checkout|delete|remove|order/i.test(a.selector))throw Error('Only safe click actions supported');
 }
 export async function safeClick(page,action,origin){
@@ -23,5 +24,8 @@ export async function runJourney(page,config,tap,site){
   if(page.url()!==before){pages++;tap.observations.navigation.push({method:'click',path:new URL(page.url()).pathname});if(pages>config.pageBudget)throw Error('Page budget exceeded');}
   tap.observations.steps.push({...action,completed:true});
  }
+ // GA4 and similar tags batch events and send them a few seconds later. Keep recording
+ // (still under the last step's id) so requests from the last click are not missed.
+ await page.waitForTimeout(config.settleAfterMs??5000);
  await tap.flush();return tap.observations;
 }

@@ -270,6 +270,9 @@ npm run preview -- --site https://www.example.com/ --journey my-journey.json
 - `pageBudget` caps how many pages the journey may visit (1–20). The page it opens counts as one,
   and so does every address change after it, including `#section` links on a one-page
   site. Allow one more than the number of clicks that change the address.
+- `settleAfterMs` (optional, 0–30000, default 5000) is how long the tool keeps recording
+  after the last click. GA4 sends events in batches a few seconds later, so a shorter wait
+  can miss what the last click sent.
 - Clicks run in order on whatever the page shows at that moment. If a click hides part of
   the page, put the clicks that need that part first.
 - Journeys never submit forms, leave the site, or click anything that looks like
