@@ -11,7 +11,7 @@
     "preview": "node --env-file-if-exists=.env runtime/local/preview.mjs",
     "disposition": "node runtime/local/dispositions.mjs",
     "sign-out": "node runtime/local/token-helper.mjs stop",
-    "test": "node --test tests/token-helper.test.mjs tests/checks.test.mjs tests/decoders.test.mjs tests/dispositions.test.mjs tests/llm-sse.test.mjs tests/safety.test.mjs tests/tag-assistant.test.mjs tests/google-local.test.mjs tests/no-publish.test.mjs tests/html-report.test.mjs",
+    "test": "node --test tests/cli-args.test.mjs tests/token-helper.test.mjs tests/checks.test.mjs tests/decoders.test.mjs tests/dispositions.test.mjs tests/llm-sse.test.mjs tests/safety.test.mjs tests/tag-assistant.test.mjs tests/google-local.test.mjs tests/no-publish.test.mjs tests/html-report.test.mjs",
     "test:browser": "node --test --test-concurrency=1 tests/observers.test.mjs tests/preview.test.mjs"
   },
   "devDependencies": {

@@ -1,3 +1,4 @@
+import {readOption} from './cli-args.mjs';
 import {chromium} from 'playwright-core';
 import {atlasReport,writeShots} from './atlas-report.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
@@ -79,7 +80,7 @@ export async function writeReport(out,{result,evidence,shots={}}){
 // CLI: node runtime/local/audit.mjs [--site <url>] [--journeys <file>] [--out <dir>] [--no-explore] [--no-inspect] [--launch-chrome] [--sgtm [--sgtm-shape <shape>]]
 // Exit code: 0 pass, 1 findings, 2 the audit itself failed.
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
- const args=process.argv.slice(2);const option=(name,fallback)=>{const i=args.indexOf(name);return i<0?fallback:args[i+1];};
+ const args=process.argv.slice(2);const option=(name,fallback)=>readOption(args,name,fallback);
  try{
   const out=option('--out','reports/local-latest');
   const run=await runAudit({site:option('--site',undefined),journeys:option('--journeys','fixture/journeys.json'),explore:!args.includes('--no-explore'),inspect:!args.includes('--no-inspect'),launch:args.includes('--launch-chrome'),sgtm:args.includes('--sgtm'),sgtmShape:option('--sgtm-shape','stape')});
