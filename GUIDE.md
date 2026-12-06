@@ -165,7 +165,7 @@ What happens:
 3. **The tool checks before it sends anything:** the site, the web container's draft,
    the server container (if your web container sends to one), and which vendors would
    receive hits. If a vendor would receive ordinary hits rather than debug hits, the run
-   stops and names it; add `--allow-unflagged <name>` to accept that for one run.
+   stops and names it; add `--allow-unflagged <name>` (or `--allow-unflagged=<name>`) to accept that for one run.
 4. **The tool's Chrome window opens your site in preview mode**, with Tag Assistant and,
    if you have one, the server container's preview. It loads the page, scrolls, and
    follows up to six safe links on your site (never sign-in, cart, checkout or download

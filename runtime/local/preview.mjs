@@ -6,6 +6,7 @@
 // Given only --site, it prepares a workspace named "Workshop preview" with a canary tag
 // (see prepareWorkspace in google.mjs). It changes nothing else in the container, never
 // publishes, and stores no Google credential.
+import {readOption} from './cli-args.mjs';
 import {chromium} from 'playwright-core';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createInterface} from 'node:readline/promises';
@@ -201,7 +202,7 @@ const createLineReader=stream=>createInterface({input:stream,crlfDelay:Infinity}
 // CLI: npm run preview -- --site <url> [--container GTM-…] [--gtm-url <address>] [--journey <file>] [--canary <value>] [--no-browse] [--out <dir>]
 // With --site and no --gtm-url, the workspace and canary tag are prepared for you.
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
- const args=process.argv.slice(2);const option=name=>{const i=args.indexOf(name);return i<0?undefined:args[i+1];};
+ const args=process.argv.slice(2);const option=name=>readOption(args,name);
  const rl=process.stdin.isTTY?createInterface({input:process.stdin,output:process.stdout}):null;
  const secrets=[];let browser,page;
  try{
