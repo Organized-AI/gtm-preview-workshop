@@ -13,16 +13,19 @@ export async function safeClick(page,action,origin){
  if(/pay|checkout|delete|remove|place.*order|buy now/i.test(info.text||'')||(new URL(origin).hostname!=='127.0.0.1'&&/purchase|order|submit/i.test(info.text||'')))throw Error('Unsafe action denied');
  await locator.click();
 }
-export async function runJourney(page,config,tap,site){
+// shoot(stepId), when given, takes a screenshot after the page load and after each click.
+export async function runJourney(page,config,tap,site,{shoot}={}){
  validateJourney(config);const origin=new URL(site).origin;let pages=1;
  await page.route('**/*',route=>{const request=route.request();if(request.isNavigationRequest()&&new URL(request.url()).origin!==origin)return route.abort('blockedbyclient');return route.fallback();});
  await page.addInitScript(()=>{addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);HTMLFormElement.prototype.submit=function(){throw Error('Audit forbids form submission');};HTMLFormElement.prototype.requestSubmit=HTMLFormElement.prototype.submit;});
  tap.setStep('initial');await page.goto(site);tap.observations.navigation.push({method:'initial',path:new URL(site).pathname});
+ await shoot?.('initial');
  for(const action of config.actions){
   tap.setStep(action.id);const before=page.url();await safeClick(page,action,origin);await page.waitForTimeout(150);
   if(new URL(page.url()).origin!==origin)throw Error('Origin escaped');
   if(page.url()!==before){pages++;tap.observations.navigation.push({method:'click',path:new URL(page.url()).pathname});if(pages>config.pageBudget)throw Error('Page budget exceeded');}
   tap.observations.steps.push({...action,completed:true});
+  await shoot?.(action.id);
  }
  // GA4 and similar tags batch events and send them a few seconds later. Keep recording
  // (still under the last step's id) so requests from the last click are not missed.

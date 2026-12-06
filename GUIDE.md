@@ -205,8 +205,8 @@ Open the report the terminal named, under `reports/`: `report.html`, in a browse
 - **Debug traffic:** which vendors received hits and whether they were marked as debug.
 - **What this run does not show:** the limits, so a run is never read as full sign-off.
 
-With `--quick` or a journey file you get the shorter single-page report, with one row per
-finding as below. Steps are then named `page-1`, `page-2` and so on, or by the journey's
+With `--quick`, a journey file or the demo, the report has the same design, with a
+screenshot after each step and one entry per finding as below. Steps are then named `page-1`, `page-2` and so on, or by the journey's
 action ids.
 
 Not every kind can appear on your own site. Some depend on a journey file, and some on

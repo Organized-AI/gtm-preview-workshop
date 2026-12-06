@@ -17,7 +17,7 @@ import {observe} from './observers.mjs';
 import {runJourney} from './journeys.mjs';
 import {check,markdown} from './checks.mjs';
 import {joinTags} from './tag-assistant.mjs';
-import {htmlReport} from './html-report.mjs';
+import {atlasReport,writeShots} from './atlas-report.mjs';
 import {redact} from './safety.mjs';
 import {ensureChrome,ENDPOINT} from './chrome.mjs';
 import {containerDir,loadDispositions,applyDispositions} from './dispositions.mjs';
@@ -73,7 +73,8 @@ export async function runPreview({context,site,publicId,tokens,journey,canary,se
  await context.route('**/*',sniff);await context.route('**/gtm.js*',rewrite);context.on('response',onResponse);
  const page=await context.newPage();
  try{
-  if(journey)await runJourney(page,journey,tap,site);
+  const shots={},shoot=async id=>{shots[id]=await page.screenshot().catch(()=>null);};
+  if(journey)await runJourney(page,journey,tap,site,{shoot});
   else{
    const next=()=>{status.pages++;const id=`page-${status.pages}`;tap.setStep(id);tap.observations.steps.push({id,type:'navigate',source:'preview',completed:true});};
    next();await page.goto(site,{waitUntil:'load'});
@@ -85,10 +86,11 @@ export async function runPreview({context,site,publicId,tokens,journey,canary,se
   // A site's security policy can stop a Custom HTML tag from running. The draft was still
   // served if the canary tag is written into the build the browser received.
   if(status.canary==='not seen'&&inBuild)status.canary='in the draft, did not run';
-  if(waitForUser)await waitForUser(page);
+  if(!journey)await shoot(`page-${status.pages}`);
+  if(waitForUser){await waitForUser(page);if(!shots[`page-${status.pages}`])await shoot(`page-${status.pages}`);}
   await tap.flush();
   if(journey)status.pages=tap.observations.navigation.length;
-  return {observations:tap.observations,status,page};
+  return {observations:tap.observations,status,page,shots};
  }finally{
   await context.unroute('**/gtm.js*',rewrite).catch(()=>{});await context.unroute('**/*',sniff).catch(()=>{});context.off('response',onResponse);
  }
@@ -203,6 +205,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
  const rl=process.stdin.isTTY?createInterface({input:process.stdin,output:process.stdout}):null;
  const secrets=[];let browser,page;
  try{
+  let workspaceTags=[];
   let target,tokens,canary=option('--canary')??process.env.CANARY??undefined;const env=process.env;
   let site=option('--site');
   if(env.GTM_AUTH&&env.GTM_PREVIEW&&env.GTM_PUBLIC_ID){
@@ -233,6 +236,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
    }
    console.log(`Building the preview of ${target.name} (${target.publicId}), workspace ${target.workspaceId}…`);
    tokens=await gtm.previewTokens(target);
+   workspaceTags=await gtm.tags(target.accountId,target.containerId,target.workspaceId).then(list=>list.map(t=>({name:t.name,type:t.type,paused:!!t.paused})),()=>[]);
    if(tokens.syncError)console.log('Note: Tag Manager reports the workspace is out of sync with the live version.');
   }
   secrets.push(tokens.auth);
@@ -249,7 +253,10 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
   let result=applyDispositions(check(evidence),await loadDispositions(await containerDir(target.publicId)));
   result.preview=run.status;result.tags=joinTags(evidence);
   const out=option('--out')??`reports/preview-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}`;
-  const files=[['observations.json',JSON.stringify(evidence,null,2)],['result.json',JSON.stringify(result,null,2)],['report.md',previewMarkdown(run.status)+markdown(result).replace(/^# Local GTM audit\n\n/,'## Findings\n\n')],['report.html',htmlReport({result,evidence,status:run.status,verdict:previewVerdict(run.status),title:'GTM Preview Mode Automation: Preview run'})]];
+  const files=[['observations.json',JSON.stringify(evidence,null,2)],['result.json',JSON.stringify(result,null,2)],['report.md',previewMarkdown(run.status)+markdown(result).replace(/^# Local GTM audit\n\n/,'## Findings\n\n')],];
+  const md=files.find(([n])=>n==='report.md')[1];
+  await mkdir(out,{recursive:true});const shotFiles=await writeShots(out,run.shots);
+  files.push(['report.html',await atlasReport({result,evidence,status:run.status,verdict:previewVerdict(run.status),site,shots:shotFiles,markdown:md,workspaceTags,canarySeen:run.status.canary==='seen'})]);
   // Last line of defence: nothing secret is written, whatever the code above did.
   if(files.some(([,text])=>secrets.some(s=>text.includes(s))))throw Error('A credential reached the report; nothing was written.');
   await mkdir(out,{recursive:true});for(const [name,text]of files)await writeFile(`${out}/${name}`,text);

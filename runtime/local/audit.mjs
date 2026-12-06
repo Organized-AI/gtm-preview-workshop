@@ -1,5 +1,5 @@
 import {chromium} from 'playwright-core';
-import {htmlReport} from './html-report.mjs';
+import {atlasReport,writeShots} from './atlas-report.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -38,7 +38,8 @@ export async function runAudit({site,journeys='fixture/journeys.json',env=proces
   const endpoint=browser.endpoint||ENDPOINT;
   const tap=await observe(context,{serverOrigin:env.SGTM_ORIGIN,serverPathPrefix:env.SGTM_PATH_PREFIX});
   page=await context.newPage();
-  await runJourney(page,config,tap,url);
+  const shots={};
+  await runJourney(page,config,tap,url,{shoot:async id=>{shots[id]=await page.screenshot().catch(()=>null);}});
 
   let exploration={status:'SKIPPED',reason:'exploration off'};
   if(explore){
@@ -59,19 +60,20 @@ export async function runAudit({site,journeys='fixture/journeys.json',env=proces
   result.webContainers=await detectWebContainers(page);
   result.tags=joinTags(evidence);
   result.exploration=exploration;
-  return {result,evidence};
+  return {result,evidence,shots};
  }finally{
   if(page)await page.close();if(browser)await browser.close();
   if(server){server.close();server.closeAllConnections();}
  }
 }
 
-export async function writeReport(out,{result,evidence}){
+export async function writeReport(out,{result,evidence,shots={}}){
  await mkdir(out,{recursive:true});
+ const files=await writeShots(out,shots);
  await writeFile(`${out}/observations.json`,JSON.stringify(evidence,null,2));
  await writeFile(`${out}/result.json`,JSON.stringify(result,null,2));
  await writeFile(`${out}/report.md`,markdown(result));
- await writeFile(`${out}/report.html`,htmlReport({result,evidence,title:'GTM Preview Mode Automation: Audit'}));
+ await writeFile(`${out}/report.html`,await atlasReport({result,evidence,shots:files,site:evidence.site,markdown:markdown(result)}));
 }
 
 // CLI: node runtime/local/audit.mjs [--site <url>] [--journeys <file>] [--out <dir>] [--no-explore] [--no-inspect] [--launch-chrome] [--sgtm [--sgtm-shape <shape>]]
