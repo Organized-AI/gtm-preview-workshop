@@ -125,8 +125,10 @@ On the consent screen Google lists three permissions:
 
 It does not ask for permission to publish. The only changes it makes are in a workspace
 named `Workshop preview`, which it creates; your other workspaces are not touched. The
-tool keeps the sign-in in memory only while it runs and stores nothing; Google's access
-expires within an hour.
+tool keeps the sign-in in memory only and writes it nowhere. After you sign in, a small
+background helper holds it in memory so the runs in the next hour do not ask again; it
+stops by itself when Google's access expires (within an hour). To forget it sooner, run
+`npm run sign-out`.
 
 ## 4. Your container
 

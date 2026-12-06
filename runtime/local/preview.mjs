@@ -12,6 +12,7 @@ import {createInterface} from 'node:readline/promises';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {existsSync} from 'node:fs';
 import {spawn} from 'node:child_process';
+import {heldToken,holdToken} from './token-helper.mjs';
 import {observe} from './observers.mjs';
 import {runJourney} from './journeys.mjs';
 import {check,markdown} from './checks.mjs';
@@ -140,6 +141,16 @@ async function pageContainerIds(site){
  catch{return [];}
 }
 
+// One Google sign-in per session: reuse the token the helper holds in memory, else sign in
+// and hand the new token to the helper. Runs that cannot start the helper still work.
+async function sessionSignIn(service){
+ const held=await heldToken({service});
+ if(held){console.log(`Using your Google sign-in from earlier in this session (good for ${Math.round(held.expiresIn/60)} more minutes).`);return held;}
+ const fresh=await signInViaService({service});
+ if(await holdToken({...fresh,service}).catch(()=>false))console.log('Runs in the next hour reuse this sign-in. To forget it now: npm run sign-out');
+ return fresh;
+}
+
 const FULL=fileURLToPath(new URL('../../scripts/preview.mjs',import.meta.url));
 
 // Plain-words line for each JSON line the full pipeline prints. Returns null to stay quiet.
@@ -201,7 +212,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
   }else{
    // Your own Google client if you set one; otherwise the hosted sign-in service.
    const service=env.GTM_SIGNIN_URL||SIGNIN_URL;
-   const {accessToken}=env.GTM_OAUTH_CLIENT_ID||!service?await signIn({clientId:env.GTM_OAUTH_CLIENT_ID,clientSecret:env.GTM_OAUTH_CLIENT_SECRET}):await signInViaService({service});
+   const {accessToken}=env.GTM_OAUTH_CLIENT_ID||!service?await signIn({clientId:env.GTM_OAUTH_CLIENT_ID,clientSecret:env.GTM_OAUTH_CLIENT_SECRET}):await sessionSignIn(service);
    secrets.push(accessToken);console.log('Signed in to Google.');
    const gtm=tagManager(accessToken);
    if(site&&!option('--gtm-url')){

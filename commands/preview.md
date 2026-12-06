@@ -36,9 +36,11 @@ them clearly when they need to act.
    npm run preview -- --site <page address>
    ```
 
-   Google sign-in opens in the person's normal browser. Tell them now: choose the account
-   they use for Tag Manager, click Advanced then "Go to …" past "Google hasn't verified
-   this app", and leave all the permissions ticked.
+   If the output says `Using your Google sign-in from earlier in this session`, nothing is
+   needed from the person. Otherwise Google sign-in opens in their normal browser: tell them
+   now to choose the account they use for Tag Manager, click Advanced then "Go to …" past
+   "Google hasn't verified this app", and leave all the permissions ticked. They sign in
+   once: runs in the next hour reuse it, so do not ask them to sign in again for a rerun.
 
    If the run is refused at the "Debug traffic" check, tell the person which vendors would
    receive ordinary (not debug) hits and ask whether that is acceptable for this run. Only
